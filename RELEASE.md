@@ -35,7 +35,18 @@ The existing From/To bill date filter already gives an exact single day (From = 
 ## Tests
 | Gate | Result | Evidence |
 |---|---|---|
-@@GATES@@
+| `npm ci` | Pass | fresh clone |
+| Typecheck | Pass | `tsc --noEmit`, no errors |
+| Lint | Pass | no errors (`next lint` prints a deprecation notice) |
+| Unit tests | Pass | 78 of 78 |
+| SQL tests | Pass | 690 assertions, includes the 18-step acceptance scenario |
+| Concurrency tests | Pass | 59 of 59 |
+| Upgrade tests | Pass | v10 data unchanged after 0010–0012; legacy 0002→later script also passes |
+| Production build | Pass | `next build` |
+| `npm audit` | Pass | 0 vulnerabilities |
+| End-to-end workflow | Pass | 62 of 62 browser checks, real Auth and PostgREST, 1,300-row cases |
+
+The SQL, concurrency and upgrade gates ran on the commit before a final one-line change to `src/app/error.tsx`; the other gates ran after it.
 
 At 20,000 bills (11,315 open): dashboard totals and route summary about 210 ms, bills page 17 ms, one route sheet 5 ms (local machine, database time).
 
