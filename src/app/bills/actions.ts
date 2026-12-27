@@ -4,7 +4,8 @@ import { requireOwner } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase";
 import { parseRupees, toDecimalString } from "@/lib/money";
 import { parseBillNumber } from "@/lib/billNumber";
-import { addBillInput, firstIssue, dateOrUndef, isUuid } from "@/lib/validate";
+import { addBillInput, firstIssue, isUuid } from "@/lib/validate";
+import { applyBillFilters } from "@/lib/billFilters";
 import { friendlyError, loggableCode } from "@/lib/errors";
 import { isControlFlow, UNCONFIRMED } from "@/lib/actionState";
 
@@ -54,17 +55,7 @@ export async function bulkAssignBillRoute(input: unknown): Promise<BulkRouteResu
     if (v.allMatching === true) {
       const f: Record<string, unknown> = v.filters && typeof v.filters === "object" ? v.filters : {};
       const sb = supabaseServer();
-      const str = (k: string) => typeof f[k] === "string" ? String(f[k]) : "";
-      const sort = ["bill_date", "amount", "balance"].includes(str("sort")) ? str("sort") : "bill_date";
-      let q = sb.from("bill_balances").select("bill_id", { count: "exact" }).eq("is_archived", false).order(sort, { ascending: false }).range(0, 499);
-      if (str("q")) q = q.ilike("bill_number", `%${str("q").replace(/[%_]/g, "")}%`);
-      if (str("status")) q = q.eq("payment_status", str("status"));
-      if (str("asg") === "assigned") q = q.not("assignment_id", "is", null);
-      if (str("asg") === "unassigned") q = q.is("assignment_id", null);
-      if (str("route") === "none") q = q.is("route_id", null); else if (isUuid(str("route"))) q = q.eq("route_id", str("route"));
-      if (isUuid(str("sp"))) q = q.eq("salesperson_id", str("sp"));
-      const from = dateOrUndef(str("from")), to = dateOrUndef(str("to"));
-      if (from) q = q.gte("bill_date", from); if (to) q = q.lte("bill_date", to);
+      const q = applyBillFilters(sb.from("bill_balances").select("bill_id"), f).range(0, 499);
       const { data, error } = await q;
       if (error) return { ok: false, error: "Could not load matching bills. Nothing was changed." };
       ids = ((data ?? []) as { bill_id: string }[]).map(x => x.bill_id);

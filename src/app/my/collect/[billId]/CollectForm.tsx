@@ -27,7 +27,7 @@ export default function CollectForm(p: Props) {
     });
   }
   const facts: [string, number, boolean?][] = [["Bill amount", p.amount], ["Verified paid", p.verified], ["Pending (mine)", p.pendingMine], ["Pending (all)", p.pendingTotal], ["Remaining balance", remaining], ["You can submit up to", available, true]];
-  return (<form action={submit} className="card max-w-xl space-y-5" aria-busy={pending}>
+  return (<form onSubmit={e => { e.preventDefault(); if (!pending) submit(new FormData(e.currentTarget)); }} className="card max-w-xl space-y-5" aria-busy={pending}>
     <Link href="/my" className="link inline-flex items-center gap-1 text-sm"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />Back to my bills</Link>
     <h1 className="font-display text-xl font-semibold tracking-tight">Record payment for <span className="tabular-nums">{p.billNo}</span></h1>
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">{facts.map(([l, v, hi]) => <div key={l} className={hi ? "col-span-2 rounded-xl border border-accent/40 bg-accent/5 p-3" : ""}><dt className="text-xs text-muted-foreground">{l}</dt><dd className={`num font-display font-semibold ${hi ? "text-2xl text-primary" : "text-base"}`}>{formatINR(v)}</dd></div>)}</dl>

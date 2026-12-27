@@ -4,6 +4,7 @@ import { supabaseServer } from "@/lib/supabase";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { callRpc, refresh } from "@/lib/rpc";
 import { fail, failFrom, guard, succeed, type ActionState } from "@/lib/actionState";
+import { allow } from "@/lib/rateLimit";
 import { generateToken, hashToken, inviteLink } from "@/lib/invitation";
 import { sendInvitationEmail } from "@/lib/email";
 import { isEmail, isUuid } from "@/lib/validate";
@@ -27,6 +28,7 @@ export async function invite(_prev: ActionState, fd: FormData): Promise<ActionSt
   const email = str(fd, "email").trim().toLowerCase();
   if (!isEmail(email)) return fail("Enter a valid email address.");          // checked BEFORE anything is created
   return guard(async () => {
+    if (!(await allow("invite", ctx.businessId, 30, 3600))) return fail("Too many invitations in the last hour. Try again later.");
     const sb = supabaseServer();
     let spId = str(fd, "salesperson"), created = false;
     if (spId && !isUuid(spId)) return fail(RELOAD);

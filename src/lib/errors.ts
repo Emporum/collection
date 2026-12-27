@@ -89,6 +89,7 @@ export function errorCode(message: string): string | null {
   return null;
 }
 export function friendlyError(message: string, sqlState?: string | null): string {
+  if (/_len_chk/.test(message)) return ERROR_MESSAGES.TEXT_TOO_LONG!;
   const code = errorCode(message);
   if (code && code in ERROR_MESSAGES) return ERROR_MESSAGES[code]!;
   if (/jwt (expired|invalid)|invalid jwt/i.test(message) || sqlState === "PGRST301") return SESSION_ERROR;

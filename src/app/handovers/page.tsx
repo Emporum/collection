@@ -17,18 +17,19 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { recordHandover, submitHandover, confirmHandover, resolveHandover, resolveReconciliation } from "./actions";
 export const dynamic = "force-dynamic";
 type SP = { page?: string; status?: string; mode?: string; salesperson?: string; assignment?: string; from?: string; to?: string };
-export default async function Handovers({ searchParams }: { searchParams: SP }) {
+export default async function Handovers(props: { searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
   await requireOwner();
   const sb = supabaseServer(); const r = pageRange(searchParams, 20);
   const mode = searchParams.mode === "period" ? "period" : "assignment";
   const asgId = uuidOrUndef(searchParams.assignment), spId = uuidOrUndef(searchParams.salesperson), dFrom = dateOrUndef(searchParams.from), dTo = dateOrUndef(searchParams.to);
-  let hq = sb.from("cash_handovers").select("*", { count: "exact" }).order("created_at", { ascending: false }).range(r.from, r.to);
+  let hq = sb.from("cash_handovers").select("*", { count: "exact" }).order("created_at", { ascending: false }).order("id").range(r.from, r.to);
   if (searchParams.status) hq = hq.eq("status", searchParams.status);
   const canPreview = mode === "assignment" ? !!asgId : !!(spId && dFrom && dTo);
-  const [{ data: hs, count, error: e1 }, { data: people, error: e2 }, { data: asg, error: e3 }, { data: rec, error: e4 }, preview] = await Promise.all([hq,
+  const [{ data: hs, count, error: e1 }, { data: people, error: e2 }, { data: asg, error: e3 }, { data: rec, count: recCount, error: e4 }, preview] = await Promise.all([hq,
     sb.from("salespersons").select("id,name").order("name"),
-    sb.from("collection_assignments").select("id,reference,salesperson_id").order("assigned_at", { ascending: false }).limit(100),
-    sb.from("reconciliation_items").select("*").order("created_at", { ascending: false }).limit(50),
+    sb.from("collection_assignments").select("id,reference,salesperson_id").order("status", { ascending: false }).order("assigned_at", { ascending: false }).limit(500),   // open assignments first
+    sb.from("reconciliation_items").select("*", { count: "exact" }).order("status").order("created_at", { ascending: false }).limit(50),   // open items first
     canPreview ? sb.rpc("handover_preview", { p_mode: mode, p_assignment: mode === "assignment" ? asgId : null, p_salesperson: mode === "period" ? spId : null,
       p_from: dFrom || null, p_to: dTo || null }) : Promise.resolve({ data: null })]);
   const name = new Map((people ?? []).map(p => [p.id, p.name])); const pv = preview.data as any;
@@ -80,10 +81,10 @@ export default async function Handovers({ searchParams }: { searchParams: SP }) 
         <ConfirmButton name="mode" value="actual" title="Confirm actual amounts" confirmLabel="Confirm receipt" message="Confirm receipt of these actual amounts?">Confirm actual amounts</ConfirmButton>
         <ConfirmButton name="mode" value="reported" className="btn-ghost" title="Confirm reported totals" confirmLabel="Confirm receipt" message="Confirm the reported totals as received?">Confirm reported totals</ConfirmButton></ActionForm>}
       {h.status === "disputed" && <ActionForm action={resolveHandover} className="flex flex-wrap gap-2 border-t border-border pt-3"><input type="hidden" name="id" value={h.id} /><input name="note" required minLength={3} placeholder="Resolution note" aria-label="Resolution note" className="input w-full sm:w-72" /><ConfirmButton title="Resolve discrepancy" confirmLabel="Resolve" message="Resolve this discrepancy? The original amounts stay on record.">Resolve discrepancy</ConfirmButton></ActionForm>}</div>))}
-      {(hs ?? []).length === 0 && <div className="card"><EmptyState title="No handovers recorded." description="Choose a scope above to record the first one." className="py-2" /></div>}</div>
+      {(hs ?? []).length === 0 && !e1 && <div className="card"><EmptyState title="No handovers recorded." description="Choose a scope above to record the first one." className="py-2" /></div>}</div>
     <Pager base="/handovers" params={{ status: searchParams.status }} page={r.page} total={count ?? 0} size={r.size} /></section>
-    <section className="space-y-3"><SectionTitle>Reconciliation items</SectionTitle><p className="help-text">Payments reversed after a completed handover.</p>
+    <section className="space-y-3"><SectionTitle>Reconciliation items</SectionTitle><p className="help-text">Payments reversed after a completed handover.{(recCount ?? 0) > 50 && ` Showing 50 of ${recCount}, open items first.`}</p>
       {(rec ?? []).map(x => (<div key={x.id} className="card flex flex-wrap items-center gap-3 text-sm"><span>{name.get(x.salesperson_id) ?? "-"}</span><span className="num">{x.channel}: {n(x.amount)}</span><span className="num text-muted-foreground">{new Date(x.created_at).toLocaleDateString("en-IN")}</span>
         {x.status === "open" ? <ActionForm action={resolveReconciliation} className="flex flex-wrap gap-2"><input type="hidden" name="id" value={x.id} /><input name="note" required minLength={3} placeholder="How you reconciled it" aria-label="Reconciliation note" className="input w-full sm:w-64" /><button className="btn-ghost">Resolve</button></ActionForm> : <span className="flex items-center gap-2"><StatusBadge status="resolved" /><span className="text-muted-foreground">{x.resolution_note}</span></span>}</div>))}
-      {(rec ?? []).length === 0 && <EmptyState title="None." description="The original handover is never edited; a reversal after confirmation appears here for you to decide." />}</section></div>);
+      {(rec ?? []).length === 0 && !e4 && <EmptyState title="None." description="The original handover is never edited; a reversal after confirmation appears here for you to decide." />}</section></div>);
 }

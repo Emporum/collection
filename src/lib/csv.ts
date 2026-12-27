@@ -2,6 +2,10 @@
 export function csvRow(cells: (string | number | null | undefined)[], textCols: number[] = []): string {
   return cells.map((c, i) => {
     const s = String(c ?? "").replace(/"/g, '""');
-    return textCols.includes(i) ? `="${s}"` : /[",\r\n]/.test(s) ? `"${s}"` : s;
+    if (textCols.includes(i)) {
+      const f = `="${s}"`;
+      return /[,\r\n"]/.test(String(c ?? "")) ? `"${f.replace(/"/g, '""')}"` : f;
+    }
+    return /[",\r\n]/.test(s) ? `"${s}"` : /^[=+@\t]|^-(?![\d.])/.test(s) ? `'${s}` : s;
   }).join(",");
 }

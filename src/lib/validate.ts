@@ -21,13 +21,13 @@ const key = z.string().min(8, "Reload the page and try again.").max(100, "Reload
 // Object-shaped server-action inputs come from the browser and can be anything: validate before using them.
 export const collectionInput = z.object({
   items: z.array(z.object({ billId: uuid, amount: z.string().max(40, "That amount is too long.") })).max(200, "At most 200 bills per entry."),
-  method: z.enum(METHODS, { errorMap: () => ({ message: "Choose a payment method." }) }),
+  method: z.enum(METHODS, { error: "Choose a payment method." }),
   reportedBy: z.string().max(100, "Reported-by is too long (100 characters)."),
   date: optionalDate, key,
 });
 export const submitInput = z.object({
   billId: uuid, amount: z.string().max(40, "That amount is too long."),
-  method: z.enum(METHODS, { errorMap: () => ({ message: "Choose a payment method." }) }),
+  method: z.enum(METHODS, { error: "Choose a payment method." }),
   date: optionalDate, ref: z.string().max(100, "Reference is too long (100 characters)."), notes: z.string().max(500, "Notes are too long (500 characters)."), key,
 });
 export const addBillInput = z.object({

@@ -28,7 +28,7 @@ export default function AddBillForm({ bare = false, routes }: { bare?: boolean; 
       else { setNum(""); numRef.current?.focus(); }
     });
   }
-  return (<form action={submit} className={bare ? "grid gap-4 sm:grid-cols-2" : "card grid gap-4 sm:grid-cols-2"} aria-busy={pending}>
+  return (<form onSubmit={e => { e.preventDefault(); if (!pending) submit(new FormData(e.currentTarget)); }} className={bare ? "grid gap-4 sm:grid-cols-2" : "card grid gap-4 sm:grid-cols-2"} aria-busy={pending}>
     <label className="label-text flex items-center gap-2 sm:col-span-2"><input type="checkbox" checked={seq} onChange={e => setSeq(e.target.checked)} /> Sequential entry (suggest the next number after each save)</label>
     <label className="label-text">Bill number<input ref={numRef} value={num} onChange={e => setNum(e.target.value)} required className="input num mt-1.5" placeholder="INV 2002" />
       {seq && <span className="help-text mt-1 block font-normal">You can edit this. The next suggestion follows the number you save.</span>}</label>

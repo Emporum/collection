@@ -3,6 +3,7 @@ import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase";
 import { formatINR, fromDb } from "@/lib/money";
 import { pageRange } from "@/lib/paging";
+import { likePattern } from "@/lib/search";
 import { dateOrUndef } from "@/lib/validate";
 import QueryError, { anyError } from "@/components/QueryError";
 import Pager from "@/components/Pager";
@@ -14,12 +15,13 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyRow } from "@/components/shared/EmptyState";
 export const dynamic = "force-dynamic";
 type SP = { q?: string; sort?: string; pf?: string; pt?: string; bf?: string; bt?: string; page?: string };
-export default async function Archive({ searchParams }: { searchParams: SP }) {
+export default async function Archive(props: { searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
   await requireOwner();
   const r = pageRange(searchParams);
   const sort = ["bill_number", "amount", "paid_date"].includes(searchParams.sort ?? "") ? searchParams.sort! : "paid_date";
-  let q = supabaseServer().from("bill_balances").select("*", { count: "exact" }).eq("is_archived", true).order(sort, { ascending: sort === "bill_number" }).range(r.from, r.to);
-  if (searchParams.q) q = q.ilike("bill_number", `%${searchParams.q.replace(/[%_]/g, "")}%`);
+  let q = supabaseServer().from("bill_balances").select("*", { count: "exact" }).eq("is_archived", true).order(sort, { ascending: sort === "bill_number" }).order("bill_id").range(r.from, r.to);
+  const like = likePattern(searchParams.q); if (like) q = q.ilike("bill_number", like);
   const pf = dateOrUndef(searchParams.pf), pt = dateOrUndef(searchParams.pt), bf = dateOrUndef(searchParams.bf), bt = dateOrUndef(searchParams.bt);
   if (pf) q = q.gte("paid_date", pf); if (pt) q = q.lte("paid_date", pt);
   if (bf) q = q.gte("bill_date", bf); if (bt) q = q.lte("bill_date", bt);
@@ -35,5 +37,5 @@ export default async function Archive({ searchParams }: { searchParams: SP }) {
       {(data ?? []).map(x => <tr key={x.bill_id}><td className="td whitespace-nowrap font-semibold"><Link className="link" href={`/bills/${x.bill_id}`} prefetch={false}>{x.bill_number}</Link></td><td className="td whitespace-nowrap">{x.bill_date}</td>
         <td className="td text-right">{formatINR(fromDb(x.amount))}</td><td className="td whitespace-nowrap">{x.paid_date}</td><td className="td whitespace-nowrap">{x.retention_until}</td><td className="td"><StatusBadge status="paid" /></td></tr>)}
       {(data ?? []).length === 0 && !error && <EmptyRow cols={6} title="No paid bills match." description="Bills move here when their balance reaches zero." />}</tbody></table></div>
-    <Pager base="/archive" params={keep} page={r.page} total={count ?? 0} size={r.size} /></div>);
+    {!error && <Pager base="/archive" params={keep} page={r.page} total={count ?? 0} size={r.size} />}</div>);
 }

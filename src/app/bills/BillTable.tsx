@@ -12,7 +12,7 @@ import { bulkAssignBillRoute } from "./actions";
 
 type Bill = { bill_id: string; bill_number: string; bill_date: string; amount: number | string; collected: number | string; balance: number | string; payment_status: string; salesperson_id: string | null; route_id: string | null };
 type Route = { id: string; name: string; visit_weekday: number; is_active: boolean };
-export default function BillTable({ bills, routes, people, filters, total, routesUnavailable = false }: { bills: Bill[]; routes: Route[]; people: { id: string; name: string }[]; filters: Record<string, string | undefined>; total: number; routesUnavailable?: boolean }) {
+export default function BillTable({ bills, routes, people, filters, total, routesUnavailable = false, unavailable = false }: { bills: Bill[]; routes: Route[]; people: { id: string; name: string }[]; filters: Record<string, string | undefined>; total: number; routesUnavailable?: boolean; unavailable?: boolean }) {
   const [selected, setSelected] = useState<string[]>([]), [allMatching, setAllMatching] = useState(false), [routeId, setRouteId] = useState(""), [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, start] = useTransition(); const router = useRouter();
   const routeMap = useMemo(() => new Map(routes.map(r => [r.id, r])), [routes]);
@@ -48,7 +48,7 @@ export default function BillTable({ bills, routes, people, filters, total, route
     <div className="card overflow-x-auto p-0"><table className="w-full"><thead><tr className="border-b border-border">{["Select", "Bill no.", "Date", "Route", "Amount", "Collected", "Balance", "Assigned to", "Payment", ""].map((h, i) => <th key={h || "actions"} className={[4, 5, 6].includes(i) ? "th text-right" : "th"}>{h || <span className="sr-only">Actions</span>}</th>)}</tr></thead><tbody className="divide-y divide-border">
       {bills.map(x => <tr key={x.bill_id}><td className="td"><input type="checkbox" checked={selected.includes(x.bill_id)} onChange={e => toggleOne(x.bill_id, e.target.checked)} aria-label={`Select ${x.bill_number}`} /></td><td className="td whitespace-nowrap font-semibold"><Link className="link" href={`/bills/${x.bill_id}`} prefetch={false}>{x.bill_number}</Link></td><td className="td whitespace-nowrap">{x.bill_date}</td><td className="td">{routeMap.get(x.route_id ?? "")?.name ?? <span className="text-muted-foreground">{x.route_id ? (routesUnavailable ? "-" : "Unknown route") : "No route"}</span>}</td>
         <td className="td text-right">{formatINR(fromDb(x.amount))}</td><td className="td text-right">{formatINR(fromDb(x.collected))}</td><td className="td text-right font-semibold">{formatINR(fromDb(x.balance))}</td><td className="td">{x.salesperson_id ? name.get(x.salesperson_id) ?? "Assigned" : <span className="text-muted-foreground">Not assigned</span>}</td><td className="td"><StatusBadge status={x.payment_status} /></td><td className="td text-right"><RecordCollectionSheet bill={{ id: x.bill_id, no: x.bill_number, amount: fromDb(x.amount), collected: fromDb(x.collected) }} /></td></tr>)}
-      {bills.length === 0 && <EmptyRow cols={10} title="No bills match." description="Clear the filters or add a bill." />}
+      {bills.length === 0 && <EmptyRow cols={10} title={unavailable ? "-" : "No bills match."} description={unavailable ? "Bills could not be loaded." : "Clear the filters or add a bill."} />}
     </tbody></table></div>
   </div>;
 }

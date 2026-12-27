@@ -24,7 +24,7 @@ export default function CollectionForm({ bills, bare = false, onDone }: { bills:
       if (r.duplicate) toast.info(`This entry was already saved (${r.count} payment(s)). Nothing new was recorded.`); else toast.success(`Recorded ${r.count} payment(s)`); setVals({}); setKey(crypto.randomUUID()); onDone?.();
     });
   }
-  return (<form action={submit} className="space-y-4" aria-busy={pending}>
+  return (<form onSubmit={e => { e.preventDefault(); if (!pending) submit(new FormData(e.currentTarget)); }} className="space-y-4" aria-busy={pending}>
     <div className={bare ? "grid gap-3 sm:grid-cols-2" : "grid gap-3 sm:grid-cols-3"}>
       <label className="label-text">Method<select name="method" className="input mt-1.5"><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank_transfer">Bank transfer</option><option value="cheque">Cheque</option><option value="other">Other</option></select></label>
       <label className={bare ? "label-text order-3 col-span-2" : "label-text"}>Reported by<input name="by" className="input mt-1.5" /></label>

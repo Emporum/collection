@@ -5,7 +5,8 @@ import { AuthFrame } from "@/components/layout/AuthFrame";
 import SubmitButton from "@/components/SubmitButton";
 import { acceptInvite } from "./actions";
 export const dynamic = "force-dynamic";
-export default async function Invite({ params }: { params: { token: string } }) {
+export default async function Invite(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   let info: { valid: boolean; email?: string; salesperson_name?: string; business_name?: string } | null = null;
   if (isWellFormedToken(params.token)) {
     try { info = (await supabaseAdmin().rpc("invitation_lookup", { p_token_hash: hashToken(params.token) })).data; } catch { info = null; }

@@ -8,7 +8,7 @@ import { AppShell } from "@/components/layout/AppShell";
 // and the browser downloads only the subsets a page uses instead of five separate weight files.
 import "@fontsource-variable/manrope";
 import "./globals.css";
-export const metadata = { title: "Collection" };
+export const metadata = { title: "Collection", description: "Bill collection tracker", robots: { index: false, follow: false } };
 export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f1eee7" }, { media: "(prefers-color-scheme: dark)", color: "#10100f" }] };
 export const dynamic = "force-dynamic";
 export default async function Root({ children }: { children: React.ReactNode }) {

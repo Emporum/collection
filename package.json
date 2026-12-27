@@ -1,6 +1,6 @@
 {
   "name": "collection",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -10,8 +10,11 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:sql": "bash supabase/tests/run.sh",
-    "test:concurrency": "bash supabase/tests/concurrency.sh && bash supabase/tests/concurrency_audit.sh",
-    "test:all": "npm run typecheck && npm run lint && npm test && npm run test:sql && npm run test:concurrency"
+    "test:concurrency": "bash supabase/tests/concurrency.sh && bash supabase/tests/concurrency_audit.sh && bash supabase/tests/concurrency_routes.sh",
+    "test:all": "npm run typecheck && npm run lint && npm test && npm run test:sql && npm run test:concurrency && npm run test:sql:upgrade && npm run build",
+    "test:sql:upgrade": "bash supabase/tests/migrate_existing.sh",
+    "test:e2e:db": "bash supabase/tests/run.sh supabase/tests/sql/00_setup.sql supabase/tests/sql/95_acceptance.sql",
+    "test:e2e": "bash tests/e2e/stack.sh"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
@@ -23,26 +26,32 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
-    "next": "^14.2.15",
+    "next": "15.5.31",
     "next-themes": "^0.4.6",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
-    "sonner": "^1.5.0",
+    "sonner": "^1.7.4",
     "tailwind-merge": "^2.6.2",
     "tailwindcss-animate": "^1.0.7",
-    "zod": "^3.23.8"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
-    "@types/react": "^18.3.0",
-    "@types/react-dom": "^18.3.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.20",
     "eslint": "^8.57.0",
-    "eslint-config-next": "^14.2.15",
-    "postcss": "^8.4.47",
+    "eslint-config-next": "15.5.31",
+    "postcss": "^8.5.23",
     "tailwindcss": "^3.4.13",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"
+  },
+  "overrides": {
+    "postcss": "$postcss"
+  },
+  "engines": {
+    "node": ">=20.9"
   }
 }

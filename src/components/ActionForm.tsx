@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
+import { useFormStatus } from "react-dom";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { ActionState } from "@/lib/actionState";
@@ -21,23 +21,36 @@ type Props = { action: (prev: ActionState, fd: FormData) => Promise<ActionState>
 // success is a toast plus a short inline confirmation. A second submit while the first is still running is ignored, so a double-click
 // or a second Enter can never repeat a non-idempotent action.
 export default function ActionForm({ action, children, className, resetOnSuccess = false }: Props) {
-  const [state, formAction] = useFormState(action, null);
+  // The toast is raised by the action wrapper, not an effect: a successful action often removes its own row (verify,
+  // resolve), which unmounts this form before any effect could run.
+  const [state, formAction] = useActionState(async (prev: ActionState, fd: FormData) => {
+    const r = await action(prev, fd);
+    if (r?.ok) toast.success(r.message ?? "Saved.");
+    else if (r) toast.error(r.error, { id: `action-error-${r.at}` });
+    return r;
+  }, null);
   const busy = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  // React 19 calls form.reset() after every action, which would wipe what the person typed when the save FAILED.
+  // Resets are cancelled (natively: React's own events are off while it commits) except the one asked for below.
+  const allowReset = useRef(false);
+  useEffect(() => {
+    const f = form.current;
+    const onReset = (e: Event) => { if (!allowReset.current) e.preventDefault(); };
+    f?.addEventListener("reset", onReset);
+    return () => f?.removeEventListener("reset", onReset);
+  }, []);
   useEffect(() => {
     if (!state) return;
     busy.current = false;
     if (state.ok) {
-      if (resetOnSuccess) form.current?.reset();
-      const msg = state.message ?? "Saved.";
-      toast.success(msg);
-      setSaved(msg);
+      if (resetOnSuccess) { allowReset.current = true; form.current?.reset(); allowReset.current = false; }
+      setSaved(state.message ?? "Saved.");
       const t = setTimeout(() => setSaved(null), 5000);
       return () => clearTimeout(t);
     }
     setSaved(null);
-    toast.error(state.error, { id: `action-error-${state.at}` });
   }, [state, resetOnSuccess]);
   return (<form ref={form} action={formAction} className={className} onSubmit={e => { if (busy.current) { e.preventDefault(); return; } busy.current = true; setSaved(null); }}>
     <PendingFlag />

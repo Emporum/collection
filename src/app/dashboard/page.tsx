@@ -17,7 +17,7 @@ export default async function Dashboard() {
   const businessDate = todayIST();
   const [{ data: totals, error: e1 }, { data: today, error: e2 }, { data: counts, error: e3 }, { data: report, error: e4 }, { data: audit, error: e5 }, { data: routeRows, error: e6 }, { data: allRoutes, count: routeCount, error: e7 }] = await Promise.all([
     sb.rpc("owner_bill_totals"),          // one aggregate row computed in the database (RLS applies); no row cap, no per-bill transfer
-    sb.from("payments").select("amount,kind").eq("payment_date", businessDate),
+    sb.rpc("owner_payments_net", { p_date: businessDate }),   // summed in the database: no row cap
     sb.rpc("owner_pending_counts"),
     sb.rpc("owner_salesperson_report"),
     sb.from("audit_logs").select("entity_type,action,created_at").order("created_at", { ascending: false }).limit(10),
@@ -26,7 +26,7 @@ export default async function Dashboard() {
   const bt: any = totals ?? {};                       // sums are text (parsed exactly by fromDb); counts cover non-archived bills only
   const sum = (k: "collected" | "balance") => fromDb(bt[`total_${k}`]);
   const unassignedCount = Number(bt.active_unassigned ?? 0);
-  const todayTotal = (today ?? []).reduce((t, r) => t + (r.kind === "payment" ? 1 : -1) * fromDb(r.amount), 0);
+  const todayTotal = fromDb(today as string | null);
   const c: any = counts ?? {}, rep: any[] = report ?? [];
   const tot = (k: string) => rep.reduce((t, r) => t + fromDb(r[k]), 0);
   const NA = "—";   // a failed query is shown as unavailable, never as zero
@@ -58,6 +58,6 @@ export default async function Dashboard() {
       {e6 || (routeCount ?? 0) > 1000 ? <p className="text-sm text-muted-foreground">-</p> : todaysRoutes.length === 0 ? <p className="text-sm text-muted-foreground">No route scheduled today</p> : <div className="grid gap-3 sm:grid-cols-2">{todaysRoutes.map((r: any) => <Link key={r.route_id} href={`/routes/${r.route_id}`} prefetch={false} className="card flex items-center justify-between gap-3"><div><b>{r.name}</b><p className="text-xs text-muted-foreground">{weekdayLabel(r.visit_weekday)}</p></div><div className="text-right"><p className="num text-sm font-semibold">{Number(r.unpaid_bills)} bills</p><p className="num text-xs text-muted-foreground">{formatINR(fromDb(r.outstanding))}</p></div></Link>)}</div>}
     </section>
     <section className="space-y-3"><SectionTitle>Recent activity</SectionTitle>
-      <div className="card">{(audit ?? []).length === 0 ? <EmptyState title="No activity yet." description="Add your first bill to get started." action={<AddBillSheet className="btn-ghost" listenToUrl={false} routes={activeRoutes ?? []} />} className="py-2" /> :
+      <div className="card">{e5 ? <p className="text-sm text-muted-foreground">-</p> : (audit ?? []).length === 0 ? <EmptyState title="No activity yet." description="Add your first bill to get started." action={<AddBillSheet className="btn-ghost" listenToUrl={false} routes={activeRoutes ?? []} />} className="py-2" /> :
       <ul className="divide-y divide-border text-sm">{audit!.map((a, i) => <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 first:pt-0 last:pb-0"><span className="capitalize">{a.entity_type} {a.action.replaceAll("_", " ")}</span><span className="num text-xs text-muted-foreground">{new Date(a.created_at).toLocaleString("en-IN")}</span></li>)}</ul>}</div></section></div>);
 }

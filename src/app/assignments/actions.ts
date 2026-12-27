@@ -3,6 +3,7 @@ import { requireOwner } from "@/lib/auth";
 import { callRpc } from "@/lib/rpc";
 import { fail, type ActionState } from "@/lib/actionState";
 import { isUuid } from "@/lib/validate";
+import { buildAssignmentFilters } from "@/lib/assignmentFilters";
 import { supabaseServer } from "@/lib/supabase";
 
 const RELOAD = "Reload the page and try again.";
@@ -13,11 +14,11 @@ export async function assign(_prev: ActionState, fd: FormData): Promise<ActionSt
   let bills = fd.getAll("bill").map(String), sp = String(fd.get("salesperson") ?? "");
   if (!isUuid(sp)) return fail("Choose a salesperson.");
   if (fd.get("allMatching") === "on") {
-    const route = String(fd.get("route") ?? ""), search = String(fd.get("search") ?? "");
+    const filters = buildAssignmentFilters({ q: String(fd.get("search") ?? ""), route: String(fd.get("route") ?? "") });
     const sb = supabaseServer();
-    let q = sb.from("bill_balances").select("bill_id", { count: "exact" }).eq("is_archived", false).is("assignment_id", null).gt("balance", 0).order("bill_number").range(0, 499);
-    if (route === "none") q = q.is("route_id", null); else if (isUuid(route)) q = q.eq("route_id", route);
-    if (search) q = q.ilike("bill_number", `%${search.replace(/[%_]/g, "")}%`);
+    let q = sb.from("bill_balances").select("bill_id").eq("is_archived", false).is("assignment_id", null).gt("balance", 0).order("bill_number").range(0, 499);
+    if (filters.route.kind === "none") q = q.is("route_id", null); else if (filters.route.kind === "route") q = q.eq("route_id", filters.route.id);
+    if (filters.searchPattern) q = q.ilike("bill_number", filters.searchPattern);
     const { data, error } = await q;
     if (error) return fail("Could not load matching bills. Reload and try again.");
     bills = ((data ?? []) as { bill_id: string }[]).map(x => x.bill_id);
