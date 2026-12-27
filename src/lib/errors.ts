@@ -68,6 +68,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   DUPLICATE_BILL_IDS: "The same bill was selected more than once.",
   INVALID_NUMBER: "That bill number is not valid (prefix up to 20 characters, number at the end, padding up to 12).",
   SERIES_EXHAUSTED: "Could not find the next free number for that prefix. Enter one manually.",
+  INVALID_CURSOR: "That page link is not valid. Go back to the first page.",
   TEXT_TOO_LONG: "A text field is too long (names and references up to 100 characters, notes up to 500).",
 };
 
