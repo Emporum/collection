@@ -14,7 +14,8 @@ import { FilterBar, SelectFilter } from "@/components/FilterBar";
 import { PageHeader, SectionTitle } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { recordHandover, submitHandover, confirmHandover, resolveHandover, resolveReconciliation } from "./actions";
+import HandoverForm from "./HandoverForm";
+import { submitHandover, confirmHandover, resolveHandover, resolveReconciliation } from "./actions";
 export const dynamic = "force-dynamic";
 type SP = { page?: string; status?: string; mode?: string; salesperson?: string; assignment?: string; from?: string; to?: string };
 export default async function Handovers(props: { searchParams: Promise<SP> }) {
@@ -44,6 +45,7 @@ export default async function Handovers(props: { searchParams: Promise<SP> }) {
     e5 = error;
     for (const [id, v] of Object.entries((data ?? {}) as Record<string, any>)) checks.set(id, v);
   }
+  const scope = mode === "assignment" ? `${mode}:${asgId}` : `${mode}:${spId}:${dFrom}:${dTo}`;
   const lbl = "label-text";
   return (<div className="space-y-8"><PageHeader title="Handovers" description={<>You record what a salesperson hands over, then confirm what you actually received. Cash and digital are kept separate. Pending (unverified) collections are included in <b className="text-foreground">expected</b> but shown separately from verified. Nothing here changes the payment ledger.</>} />
     <QueryError errors={[e1, e2, e3, e4, e5, (preview as { error?: { message: string } | null }).error]} what="the handovers" />
@@ -57,14 +59,14 @@ export default async function Handovers(props: { searchParams: Promise<SP> }) {
         <dl key={t} className="rounded-xl border border-border bg-secondary/30 p-4"><dt className="mb-2 font-semibold">{t}</dt>
           <dd className="flex justify-between"><span className="text-muted-foreground">Verified</span><span className="fig">{n(ver)}</span></dd><dd className="flex justify-between"><span className="text-muted-foreground">Pending verification</span><span className="fig">{n(pen)}</span></dd>
           <dd className="mt-1 flex justify-between border-t border-border pt-1 font-semibold"><span>Expected total</span><span className="fig">{n(exp)}</span></dd></dl>)}</div>}</section>
-    {pv && <ActionForm action={recordHandover} className="card grid gap-4 sm:grid-cols-3"><h2 className="font-display text-base font-semibold sm:col-span-3">2. Record what was handed over</h2>
+    {pv && <HandoverForm key={scope} scope={scope} className="card grid gap-4 sm:grid-cols-3"><h2 className="font-display text-base font-semibold sm:col-span-3">2. Record what was handed over</h2>
       <input type="hidden" name="mode" value={mode} /><input type="hidden" name="assignment" value={searchParams.assignment ?? ""} /><input type="hidden" name="salesperson" value={searchParams.salesperson ?? ""} /><input type="hidden" name="from" value={searchParams.from ?? ""} /><input type="hidden" name="to" value={searchParams.to ?? ""} />
       <label className={lbl}>Date<input name="date" type="date" defaultValue={todayIST()} className="input mt-1.5" /></label>
       <label className={lbl}>Cash handed over (₹)<input name="cash" inputMode="decimal" required className="input num mt-1.5 text-right" /></label>
       <label className={lbl}>Digital reported (₹)<input name="digital" inputMode="decimal" defaultValue="0" className="input num mt-1.5 text-right" /></label>
       <label className={`${lbl} sm:col-span-2`}>Notes<input name="notes" className="input mt-1.5" /></label>
       <label className={`${lbl} flex items-end gap-2 pb-2.5`}><input type="checkbox" name="draft" /> Save as draft</label>
-      <div className="sm:col-span-3"><button className="btn">Record handover</button></div></ActionForm>}
+      <div className="sm:col-span-3"><button className="btn">Record handover</button></div></HandoverForm>}
     <section className="space-y-3"><SectionTitle>Handover records</SectionTitle>
     <Suspense fallback={null}><FilterBar keys={["status"]}><SelectFilter param="status" label="Status" allLabel="All statuses" options={["draft", "submitted", "disputed", "confirmed", "resolved"].map(s => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }))} /></FilterBar></Suspense>
     <div className="space-y-3">{(hs ?? []).map(h => (<div key={h.id} className="card space-y-3 text-sm">

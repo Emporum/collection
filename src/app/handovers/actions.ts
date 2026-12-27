@@ -1,7 +1,8 @@
 "use server";
 import { requireOwner } from "@/lib/auth";
-import { callRpc } from "@/lib/rpc";
-import { fail, type ActionState } from "@/lib/actionState";
+import { callRpc, refresh } from "@/lib/rpc";
+import { supabaseServer } from "@/lib/supabase";
+import { fail, failFrom, guard, succeed, UNCONFIRMED, type ActionState } from "@/lib/actionState";
 import { parseRupees, toDecimalString } from "@/lib/money";
 import { isIsoDate, isUuid } from "@/lib/validate";
 
@@ -23,9 +24,18 @@ export async function recordHandover(_prev: ActionState, fd: FormData): Promise<
   const cash = amount(fd.get("cash")), digital = amount(fd.get("digital"));
   if (cash === null || digital === null) return fail(BAD_AMOUNT);
   const draft = !!fd.get("draft");
-  return callRpc("record_handover", { p_mode: mode, p_assignment: mode === "assignment" ? assignment : null, p_salesperson: mode === "period" ? salesperson : null,
-    p_from: opt(fd, "from"), p_to: opt(fd, "to"), p_date: opt(fd, "date"), p_reported_cash: cash, p_reported_digital: digital, p_notes: opt(fd, "notes"), p_status: draft ? "draft" : "submitted" },
-    { revalidate: PATHS, message: draft ? "Draft saved." : "Handover recorded." });
+  const key = String(fd.get("key") ?? "");
+  if (!isUuid(key)) return fail(RELOAD);
+  const args = { p_key: key, p_mode: mode, p_assignment: mode === "assignment" ? assignment : null, p_salesperson: mode === "period" ? salesperson : null,
+    p_from: opt(fd, "from"), p_to: opt(fd, "to"), p_date: opt(fd, "date"), p_reported_cash: cash, p_reported_digital: digital, p_notes: opt(fd, "notes"), p_status: draft ? "draft" : "submitted" };
+  return guard(async () => {
+    const { data, error } = await supabaseServer().rpc("record_handover_once", args);
+    if (error) return failFrom(error);
+    refresh(...PATHS);
+    const result = (data as { result?: string } | null)?.result;
+    if (result === "duplicate") return succeed("This handover was already recorded. No second record was created.");
+    return result === "created" ? succeed(draft ? "Draft saved." : "Handover recorded.") : fail(UNCONFIRMED);
+  });
 }
 export async function submitHandover(_prev: ActionState, fd: FormData): Promise<ActionState> {
   await requireOwner();
