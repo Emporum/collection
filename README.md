@@ -3,7 +3,7 @@
 Bill collection tracker for a business owner. Next.js 14 (App Router), TypeScript strict, Tailwind, Supabase (Postgres, Auth, RLS).
 
 ## Setup
-1. Create a Supabase project. Run, in order, in the SQL editor (or `supabase db push`): `0001_init.sql`, `0002_security_hardening.sql`, `0003_salesperson_workflow.sql`. Each file is applied exactly once; do not re-run `0003` (it is not idempotent).
+1. Create a Supabase project and apply **every** file in `supabase/migrations/` in name order (`0001` … `0012`), each exactly once (`supabase db push`, or the SQL editor). Full production steps: **`DEPLOYMENT.md`**.
 2. **Authentication settings (manual; they cannot be done from SQL and are NOT enforced by this repo):**
    - Supabase Dashboard > Authentication > Sign In / Providers (or "Providers" > Email) > turn **off "Allow new users to sign up"**. Salespeople are created only through owner invitations; the server uses the admin API (`auth.admin.createUser`), which still works with public signup disabled.
    - **Verify it** after deploying (replace the placeholders): `curl -s -X POST "$SUPABASE_URL/auth/v1/signup" -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{"email":"probe@example.com","password":"Probe-pass-123"}'` must return an error such as `signup_disabled`, and no user may appear in Authentication > Users.
@@ -71,28 +71,11 @@ Salesperson (`/my`): dashboard with assigned bills, route list and route sheets,
 - A payment may not be dated before its bill date or in the future (IST).
 - An owner-entered payment can exceed the unreserved balance (owner authority); a pending submission that would then overpay fails verification and must be rejected.
 
-## Deployment checklist (updated)
-1. Staging Supabase project; run `0001`..`0009` once, in order, as the `postgres` role. Confirm the security guards in `0004` and `0009` did not abort.
-2. Disable public signup and run the signup probe above.
-3. Run these as `anon` and `authenticated` against staging and compare with expectations: functions executable (`select proname from pg_proc p where pronamespace='public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')` must be empty), tables readable, and every RLS/SQL assertion in `supabase/tests/sql` adapted to the staging JWT role.
-4. Verify on real GoTrue: (a) `createUser` with `app_metadata` stores `raw_app_meta_data.collection_invitation`; (b) `find_auth_user` can read `auth.users.raw_app_meta_data` and `last_sign_in_at`; (c) a pre-registered unconfirmed user for an invited email is refused and untouched; (d) two parallel acceptances yield one account; (e) after deactivation the old session cannot read data (database) and cannot refresh (ban).
-5. Run the concurrency and stress tools against a staging **copy** (not production): `supabase/tests/concurrency.sh`, `supabase/tests/stress.py` (requires `psycopg2`).
-6. Check `statement_timeout`/pooler mode (transaction pooling is safe: no function relies on session state; advisory locks are transaction-scoped).
-7. Resend: verified sender domain, `APP_URL`, send/resend/failure behaviour. Upgrade Next.js (open `npm audit` advisories; P1).
+## Deployment
+See `DEPLOYMENT.md`.
 
-## Verification status
-See the final report delivered with this change for exactly which commands were run and their results. Not testable here: real Supabase (GoTrue, PostgREST, default privileges, JWT/ban behaviour), real e-mail delivery, browser UI flows.
-
-## Known limitations
-- Reports filter by salesperson and date range only (not by payment method / verification status / assignment). Handovers filter by status.
-- There is no dedicated per-salesperson drill-down page; use Reports, Verification and Handovers.
-- A submission rejected after a handover recorded it as pending does not create a reconciliation item (only reversals do).
-- Checkbox selection on Assignments remains page-local; “select all matching” can include up to 500 filtered bills in one handout.
-- Server-action errors on owner forms show Next.js's error page rather than an inline message.
-- No Excel/ZIP export, settings screen for series/retention, or overdue alerts.
-- Assignment references are `A-<date>-<6 random hex>`; with thousands of assignments per business per day a collision raises a raw unique-violation (pre-existing; observed once in ~18k stress operations).
-- Real GoTrue behaviour for the invitation flow (marker persistence, password reset, ban/session semantics) is designed from its documented API but **not tested**; see the checklist.
-- A submission rejected after a handover recorded it as pending still does not generate a reconciliation item (only reversals do).
+## Verification and known limitations
+See `RELEASE.md` for what was run, the results, and what remains untested.
 
 ## Migration 0005 and audit remediation
 See `AUDIT.md`. Apply `0005_audit_hardening.sql` after 0004 (it is a single transaction). New tests: `supabase/tests/sql/60_audit_hardening.sql`,
@@ -107,4 +90,7 @@ Route writes are available only through the owner RPCs `create_route`, `update_r
 
 Owner screens: `/routes`, `/routes/[id]`, `/routes/none`; salesperson screens: `/my/routes`, `/my/routes/[id]`. Bills support route filtering and bulk route assignment. The assignment handout supports route filtering, including the currently assigned list, and server-side selection of up to 500 matching unassigned bills.
 
-Route-sheet outstanding and archive status use the existing `bill_balances` definitions without a second balance calculation: `collected` is the net verified ledger, `balance = amount - collected`, and `is_archived` is true when the verified balance is zero or below. Route sheets list only non-archived bills with positive balance; pending submissions are shown separately and do not reduce the verified balance. If a route sheet exceeds 1,000 rows, it shows a visible truncation banner rather than silently presenting a complete-looking sheet.
+Route-sheet outstanding and archive status use the existing `bill_balances` definitions without a second balance calculation: `collected` is the net verified ledger, `balance = amount - collected`, and `is_archived` is true when the verified balance is zero or below. Route sheets list only non-archived bills with positive balance; pending submissions are shown separately and do not reduce the verified balance. Route sheets come from one database call (`owner_route_sheet` / `sp_route_sheet`, migration 0010) and hold every qualifying bill; above 10,000 bills the list is withheld with an error while totals still cover everything.
+
+## Test commands
+`npm run typecheck`, `lint`, `test`, `test:sql`, `test:concurrency` (after `test:sql`), `test:sql:upgrade`, `build`, and `test:e2e` (browser run on a local Auth + PostgREST stack; see `tests/e2e/stack.sh`). Node 20.9 or later.
