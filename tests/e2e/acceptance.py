@@ -1,5 +1,6 @@
 """Browser end-to-end acceptance run against a LOCAL Supabase-compatible stack (see README in this folder).
 Never point at a real project: it creates users, bills and payments."""
+import time
 import os, re, json, hashlib, secrets, subprocess, urllib.request, sys
 from playwright.sync_api import sync_playwright, expect
 
@@ -189,13 +190,56 @@ with sync_playwright() as pw:
     for i in range(3): http("POST", "/rest/v1/rpc/assign_bills", {"p_salesperson": spa, "p_bills": all_ids[i*500:(i+1)*500], "p_notes": None}, token=t)
     check("PostgREST really caps at 1000", len(http("GET", "/rest/v1/bills?select=id", token=t)[1]) == 1000)
     o.goto(f"{APP}/routes/{big}"); o.locator("tfoot").wait_for(); foot = o.locator("tfoot").inner_text()
+    check("owner sheet first page: 500 rows, totals for all 1300", o.locator("tbody tr").count() == 500 and "1300 bills" in foot and "₹13,000" in foot)
+    o.goto(f"{APP}/routes/{big}/print"); o.locator("tfoot").wait_for(); foot = o.locator("tfoot").inner_text()
     check("owner sheet renders all 1300 rows and total", o.locator("tbody tr").count() == 1300 and "1300 bills" in foot and "₹13,000" in foot)
     a.goto(f"{APP}/my/routes/{big}"); a.locator("tfoot").first.wait_for(state="attached")
-    check("salesperson sheet holds all 1300", a.locator("tbody tr").count() == 1300 and see(a.locator("li:visible", has_text="1300 bills")))
+    check("salesperson first page: 500 rows", a.locator("tbody tr").count() == 500 and see(a.locator("li:visible", has_text="1300 bills")))
+    a.goto(f"{APP}/my/routes/{big}/print"); a.locator("tfoot").first.wait_for(state="attached")
+    check("salesperson sheet holds all 1300", a.locator("tbody tr").count() == 1300 and "1300 bills" in a.locator("tfoot").inner_text())
     a.goto(APP + "/my/routes"); check("salesperson route totals complete", see(a.get_by_text("1300 unpaid bills")))
     a.goto(APP + "/my?page=27"); check("salesperson can reach bills past 1000", see(a.get_by_text("Page 27 of 27")))
     a.goto(f"{APP}/my/collect/{all_ids[-1]}"); see(a.get_by_role("button", name="Submit for verification")); check("bill #1300 can be collected", a.get_by_role("button", name="Submit for verification").count() == 1)
     o.goto(APP + "/salespeople"); check("open-item count not capped", see(o.get_by_text("1309 active bills")))
+
+    # 11,315 bills: every page walked through the UI, then the print view
+    huge = sql(f"insert into routes(business_id,name,visit_weekday) values ('{biz}','Huge',4) returning id")
+    sql(f"insert into bills(business_id,bill_number,series_prefix,amount,bill_date,created_by,route_id) select '{biz}','HG-'||lpad(g::text,5,'0'),'HG-',10,current_date-(g%40),'{owner['id']}','{huge}' from generate_series(1,11315) g")
+    seen = []; pages = 0; o.goto(f"{APP}/routes/{huge}")
+    while True:
+        o.locator("tfoot").wait_for(); first = o.locator("tbody tr td:first-child").first.inner_text()
+        seen += o.locator("tbody tr td:first-child").all_inner_texts(); pages += 1
+        nxt = o.get_by_role("link", name="Next page")
+        if nxt.count() == 0: break
+        nxt.click()
+        try: o.wait_for_function("f => { const c = document.querySelector('tbody tr td'); return !!c && c.innerText !== f }", arg=first)
+        except Exception:
+            print("STUCK page", pages, o.url, first, o.locator("body").inner_text()[:600], errors[-3:], flush=True); raise
+    check("11315 bills: 23 screen pages, each bill exactly once", pages == 23 and len(seen) == 11315 and len(set(seen)) == 11315)
+    t0 = time.time(); o.goto(f"{APP}/routes/{huge}/print", timeout=120000); o.locator("tfoot").wait_for(timeout=120000)
+    printed = o.locator("tbody tr td:first-child").all_text_contents(); foot = o.locator("tfoot").inner_text()
+    check("11315 bills: print view complete and in the same order", printed == seen and "11315 bills" in foot and "₹1,13,150" in foot)
+    print(f"print view load {time.time()-t0:.1f}s")
+    o.emulate_media(media="print"); pdf = o.pdf(format="A4", landscape=True); o.emulate_media(media="screen")
+    open(f"{SHOTS}/huge-sheet.pdf", "wb").write(pdf); check("11315 bills: PDF generated", len(pdf) > 100000)
+
+    # handover saved by the server but the response is lost, then retried (also after a reload)
+    n0 = int(sql("select count(*) from cash_handovers"))
+    url = f"{APP}/handovers?mode=period&salesperson={spa}&from=2020-01-01&to=2099-01-01"
+    def lose(r):
+        if r.request.method == "POST": r.fetch(); r.abort()
+        else: r.continue_()
+    for reload in (False, True):
+        o.goto(url); o.locator("form", has=o.get_by_role("button", name="Record handover")).locator("input[name=cash]").fill("7" if reload else "5")
+        o.route("**/handovers*", lose); o.get_by_role("button", name="Record handover").click()
+        o.get_by_role("alert").filter(has_text="safe to press Record again").wait_for(); o.unroute("**/handovers*")
+        if reload: o.goto(url); o.locator("form", has=o.get_by_role("button", name="Record handover")).locator("input[name=cash]").fill("7")
+        o.get_by_role("button", name="Record handover").click(); o.get_by_text("already recorded").first.wait_for()
+        n0 += 1
+        check(f"lost response then retry{' after reload' if reload else ''}: one handover", int(sql("select count(*) from cash_handovers")) == n0)
+    o.locator("form", has=o.get_by_role("button", name="Record handover")).locator("input[name=cash]").fill("7"); o.get_by_role("button", name="Record handover").click(); o.get_by_text("Handover recorded.").first.wait_for()
+    check("next submission after a confirmed one is a new handover", int(sql("select count(*) from cash_handovers")) == n0 + 1)
+    errors[:] = [e for e in errors if "Failed to fetch" not in e and "ERR_FAILED" not in e]
 
     # every screen renders without an error banner or server error
     for path in ["/dashboard", "/bills", "/routes", "/routes/none", "/assignments", "/collections", "/verification", "/handovers", "/salespeople", "/reports", "/archive"]:
