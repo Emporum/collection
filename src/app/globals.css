@@ -1,0 +1,279 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Self-hosted fonts (see the @fontsource-variable import in layout.tsx) */
+
+@layer base {
+  :root {
+    /* ---- Emporum design language, shared with EduTrack ----
+       Source: Emporum's site (obsidian #10100f, ivory #f1eee7, gold #c7a76b / #ead6a6, Manrope,
+       hairline borders, pill buttons, 20px cards). Dark is the native Emporum palette.
+       Light mode is built from Emporum's own inverted "statement" section: ivory paper, near-black
+       ink, deepened gold. Semantic colours (success/warning/destructive) do not exist in Emporum
+       and are EduTrack/Collection additions tuned to sit on the same warm neutrals.
+       Every text/background pairing below was checked against WCAG AA in EduTrack's docs/DESIGN.md. */
+
+    --background: 42 26% 93%;
+    --foreground: 60 8% 7%;
+
+    --card: 43 37% 96%;
+    --card-foreground: 60 8% 7%;
+
+    --popover: 45 33% 98%;
+    --popover-foreground: 60 8% 7%;
+
+    --primary: 39 53% 31%;
+    --primary-foreground: 43 37% 96%;
+
+    --secondary: 43 22% 87%;
+    --secondary-foreground: 60 8% 12%;
+
+    --muted: 43 23% 88%;
+    --muted-foreground: 42 10% 33%;
+
+    --accent: 40 51% 33%;
+    --accent-foreground: 43 37% 96%;
+
+    --destructive: 3 56% 42%;
+    --destructive-foreground: 43 37% 96%;
+
+    --success: 144 46% 31%;
+    --success-foreground: 43 37% 96%;
+
+    --warning: 37 100% 27%;
+    --warning-foreground: 43 37% 96%;
+
+    --border: 44 20% 81%;
+    --input: 41 9% 48%;
+    --ring: 39 53% 31%;
+
+    --radius: 0.75rem;
+
+    --wash: 0.07;
+    --shadow-soft: 0 1px 0 0 hsl(0 0% 100% / 0.6) inset, 0 8px 24px -16px hsl(60 8% 7% / 0.28);
+    --shadow-lift: 0 1px 0 0 hsl(0 0% 100% / 0.6) inset, 0 24px 48px -24px hsl(60 8% 7% / 0.4);
+
+    /* Gold ramp for data viz / illustration (50 = lightest tint, 900 = deepest) */
+    --gold-50: 44 65% 91%;
+    --gold-100: 42 62% 78%;
+    --gold-200: 42 55% 70%;
+    --gold-300: 39 45% 60%;
+    --gold-400: 39 37% 51%;
+    --gold-500: 37 38% 42%;
+    --gold-600: 39 53% 31%;
+    --gold-700: 40 57% 23%;
+    --gold-800: 42 62% 16%;
+    --gold-900: 41 62% 10%;
+
+    --font-display: "Manrope Variable", system-ui, Arial, sans-serif;
+    --font-body: "Manrope Variable", system-ui, Arial, sans-serif;
+  }
+
+  .dark {
+    /* Native Emporum palette */
+    --background: 60 3% 6%;
+    --foreground: 42 26% 93%;
+
+    --card: 60 5% 9%;
+    --card-foreground: 42 26% 93%;
+
+    --popover: 45 8% 10%;
+    --popover-foreground: 42 26% 93%;
+
+    --primary: 42 62% 78%;
+    --primary-foreground: 50 15% 8%;
+
+    --secondary: 30 3% 13%;
+    --secondary-foreground: 42 26% 90%;
+
+    --muted: 40 6% 10%;
+    --muted-foreground: 43 10% 63%;
+
+    --accent: 39 45% 60%;
+    --accent-foreground: 50 15% 8%;
+
+    --destructive: 3 77% 73%;
+    --destructive-foreground: 5 30% 8%;
+
+    --success: 141 43% 67%;
+    --success-foreground: 140 30% 8%;
+
+    --warning: 36 73% 63%;
+    --warning-foreground: 37 70% 6%;
+
+    --border: 48 6% 16%;
+    --input: 44 7% 40%;
+    --ring: 42 62% 78%;
+
+    --wash: 0.09;
+    --shadow-soft: 0 1px 0 0 hsl(0 0% 100% / 0.05) inset, 0 12px 32px -18px hsl(0 0% 0% / 0.8);
+    --shadow-lift: 0 1px 0 0 hsl(0 0% 100% / 0.07) inset, 0 28px 60px -22px hsl(0 0% 0% / 0.9);
+
+    --gold-50: 41 62% 10%;
+    --gold-100: 42 62% 16%;
+    --gold-200: 40 57% 23%;
+    --gold-300: 39 53% 31%;
+    --gold-400: 37 38% 42%;
+    --gold-500: 39 37% 51%;
+    --gold-600: 39 45% 60%;
+    --gold-700: 42 55% 70%;
+    --gold-800: 42 62% 78%;
+    --gold-900: 44 65% 91%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  /* Emporum's cursor glow, made static: a faint gold wash from the top of the page.
+     It sits on its own fixed layer behind the content instead of using `background-attachment: fixed`, which forces a repaint of the
+     whole page on every scroll frame on phones. Same gradient, same position (relative to the viewport), no repaint. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(900px circle at 50% -8%, hsl(var(--accent) / var(--wash)), transparent 70%);
+    background-repeat: no-repeat;
+  }
+  /* Emporum sets headings tight (-0.03em to -0.055em). Applied once here instead of per component. */
+  .font-display {
+    letter-spacing: -0.025em;
+  }
+  ::selection {
+    @apply bg-primary/25;
+  }
+  /* Emporum's focus treatment: a clear gold ring, never removed */
+  :focus-visible {
+    outline-color: hsl(var(--ring));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-border rounded-full;
+  }
+
+  /* Emporum's service-card detail: a gold rule draws in along the top edge on hover/focus.
+     Use on interactive cards: add `group relative overflow-hidden` + this class. */
+  .rule-hover::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, hsl(var(--accent)), transparent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+    pointer-events: none;
+  }
+  .rule-hover:hover::before,
+  .rule-hover:focus-within::before {
+    transform: scaleX(1);
+  }
+
+  /* Emporum's film grain. Auth screens only: the dense working screens stay clean. */
+  .grain::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.4'/%3E%3C/svg%3E");
+  }
+
+  /* Emporum's halo: concentric hairline rings behind a hero object. Decorative. */
+  .halo {
+    border: 1px solid hsl(var(--accent) / 0.17);
+    border-radius: 9999px;
+    box-shadow: 0 0 0 40px hsl(var(--accent) / 0.035), 0 0 0 80px hsl(var(--accent) / 0.02);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Collection component classes. These names (.btn, .btn-ghost, .input, .card, .th, .td) are used across every screen,
+   so they are defined once here from the shared tokens. They live in the components layer so utility classes
+   (p-0, w-full, max-w-xs ...) correctly override them.
+   --------------------------------------------------------------------------------------------------------------- */
+@layer components {
+  .btn {
+    @apply inline-flex min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-soft transition-[transform,box-shadow,background-color,border-color,opacity] duration-200 [@media(hover:hover)]:[&:hover:not(:active)]:-translate-y-0.5 hover:shadow-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-input bg-transparent px-4 py-2 text-sm font-semibold text-foreground transition-[transform,box-shadow,background-color,border-color,opacity] duration-200 hover:border-accent hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-danger {
+    @apply inline-flex min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground shadow-soft transition-[transform,box-shadow,background-color,border-color,opacity] duration-200 hover:bg-destructive/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .input {
+    @apply block h-10 w-full rounded-lg border border-input bg-background px-3.5 py-1 text-sm transition-colors placeholder:text-muted-foreground hover:border-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  textarea.input { @apply h-auto py-2; }
+  .card {
+    @apply rounded-xl border border-border bg-card p-4 text-card-foreground shadow-soft sm:p-5;
+  }
+  /* Tables: the wrapper is a .card with p-0; headers follow EduTrack's small uppercase label style. */
+  .th {
+    @apply h-11 whitespace-nowrap px-4 text-left align-middle text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground tabular-nums;
+  }
+  .td {
+    @apply px-4 py-3 align-middle text-sm tabular-nums;
+  }
+  .card > table thead { @apply bg-secondary/50; }
+  .card > table tbody tr { @apply transition-colors hover:bg-secondary/40; }
+  .link { @apply font-medium text-primary underline decoration-accent/50 underline-offset-4 transition-colors hover:decoration-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm; }
+  /* A single figure that must never break across lines (e.g. -₹2,000). */
+  .fig { @apply whitespace-nowrap tabular-nums; }
+  .label-text { @apply text-sm font-medium text-foreground; }
+  .help-text { @apply text-xs text-muted-foreground; }
+}
+
+@layer base {
+  /* Every figure lines up: currency, bill numbers, balances and dates in any table or element marked .num. */
+  table, .num { font-variant-numeric: tabular-nums; }
+  select.input { @apply pr-8; }
+  input[type="checkbox"] { @apply h-4 w-4 rounded border-input accent-[hsl(var(--primary))]; }
+  summary { @apply cursor-pointer; }
+}
+
+/* ActionForm marks a form while its server action runs. Layout is untouched; double submits are blocked in the component itself. */
+form[data-pending="true"] button[type="submit"], form[data-pending="true"] button:not([type]), form[data-pending="true"] input[type="submit"] { opacity: 0.6; cursor: progress; }
+
+
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .route-print-table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  .route-print-table thead { display: table-header-group; }
+  .route-print-table tfoot { display: table-footer-group; }
+  .route-print-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .route-print-table th, .route-print-table td { color: #000 !important; border-color: #777 !important; padding: 5pt 4pt !important; }
+  .route-print-table th { background: #eee !important; }
+  .card { border: 0 !important; box-shadow: none !important; overflow: visible !important; }
+  a { color: #000 !important; text-decoration: none !important; }
+}
