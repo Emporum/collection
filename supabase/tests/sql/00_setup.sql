@@ -25,8 +25,7 @@ create function t.inv_nonce(h text) returns uuid language sql stable security de
 create function t.handover(p_mode text, p_assignment uuid, p_salesperson uuid, p_from date, p_to date, p_date date,
   p_cash numeric, p_digital numeric, p_notes text, p_status text default 'submitted') returns uuid language plpgsql as $$   -- plpgsql: the upgrade test loads this before 0014 exists
 begin
-  return (
-(public.record_handover_once(gen_random_uuid(), p_mode, p_assignment, p_salesperson, p_from, p_to, p_date, p_cash, p_digital, p_notes, p_status)->>'id')::uuid;
+  return (public.record_handover_once(gen_random_uuid(), p_mode, p_assignment, p_salesperson, p_from, p_to, p_date, p_cash, p_digital, p_notes, p_status)->>'id')::uuid;
 end $$;
 grant execute on all functions in schema t to authenticated, anon, service_role;
 
