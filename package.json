@@ -1,6 +1,6 @@
 {
   "name": "collection",
-  "version": "1.1.0-rc.1",
+  "version": "1.2.0-rc.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:sql": "bash supabase/tests/run.sh",
-    "test:concurrency": "bash supabase/tests/concurrency.sh && bash supabase/tests/concurrency_audit.sh && bash supabase/tests/concurrency_routes.sh && bash supabase/tests/concurrency_handover.sh",
+    "test:concurrency": "bash supabase/tests/concurrency.sh && bash supabase/tests/concurrency_audit.sh && bash supabase/tests/concurrency_routes.sh && bash supabase/tests/concurrency_handover.sh && python3 supabase/tests/concurrency_sheet.py",
     "test:all": "npm run typecheck && npm run lint && npm test && npm run test:sql && npm run test:concurrency && npm run test:sql:upgrade && npm run build",
     "test:sql:upgrade": "bash supabase/tests/migrate_existing.sh",
     "test:e2e:db": "bash supabase/tests/run.sh supabase/tests/sql/00_setup.sql supabase/tests/sql/95_acceptance.sql",

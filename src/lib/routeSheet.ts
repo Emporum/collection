@@ -14,7 +14,6 @@ export function parseSheet(data: unknown): Sheet | null {
     collected: fromDb(d.total_collected as string), balance: fromDb(d.total_balance), pending: fromDb(d.total_pending as string) } };
 }
 export const PAGE_SIZE = 500;
-export const CHUNK_SIZE = 1000;
 export type Totals = Sheet["totals"] & { count: number };
 export type SheetPage = { bills: SheetBill[]; hasMore: boolean; totals: Totals | null };
 export type Cursor = { date: string; number: string; id: string };
@@ -28,27 +27,15 @@ export function parsePage(data: unknown): SheetPage | null {
   return { bills: d.bills as SheetBill[], hasMore: d.has_more, totals: t ? { count: t.bill_count as number, amount: fromDb(t.total_amount as string),
     collected: fromDb(t.total_collected as string), balance: fromDb(t.total_balance as string), pending: fromDb(t.total_pending as string) } : null };
 }
-// Every bill, chunk by chunk, then checked against totals computed separately. Bills can change between chunks, so a mismatch
-// (or a repeated bill) restarts the load; null means "could not get a consistent complete sheet" and nothing may be printed.
-export async function loadCompleteSheet(fetchPage: (after: Cursor | null, totals: boolean) => Promise<SheetPage | null>, attempts = 3):
-  Promise<{ bills: SheetBill[]; totals: Totals } | null> {
-  for (let attempt = 0; attempt < attempts; attempt++) {
-    const bills: SheetBill[] = [];
-    let after: Cursor | null = null;
-    for (;;) {
-      const page: SheetPage | null = await fetchPage(after, false);
-      if (!page || (page.hasMore && !page.bills.length)) return null;
-      bills.push(...page.bills);
-      if (!page.hasMore) break;
-      after = cursorOf(page.bills[page.bills.length - 1]!);
-    }
-    const totals = (await fetchPage(null, true))?.totals;
-    if (!totals) return null;
-    const sum = (k: "amount" | "collected" | "balance" | "pending") => bills.reduce((n, b) => n + fromDb(b[k]), 0);
-    if (bills.length === totals.count && new Set(bills.map(b => b.bill_id)).size === bills.length
-      && (["amount", "collected", "balance", "pending"] as const).every(k => sum(k) === totals[k])) return { bills, totals };
-  }
-  return null;
+// The whole sheet from ONE database call (one snapshot, migration 0016), then checked for completeness. null means the call
+// failed or the response is not a complete sheet (for example cut short on the way), and nothing may be printed.
+export async function loadCompleteSheet(fetchAll: () => Promise<SheetPage | null>): Promise<{ bills: SheetBill[]; totals: Totals } | null> {
+  const page = await fetchAll();
+  if (!page || page.hasMore || !page.totals) return null;
+  const { bills, totals } = page;
+  const sum = (k: "amount" | "collected" | "balance" | "pending") => bills.reduce((n, b) => n + fromDb(b[k]), 0);
+  return bills.length === totals.count && new Set(bills.map(b => b.bill_id)).size === bills.length
+    && (["amount", "collected", "balance", "pending"] as const).every(k => sum(k) === totals[k]) ? { bills, totals } : null;
 }
 export function ageDays(billDate: string, today: string): number {
   return Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${billDate}T00:00:00Z`)) / 86_400_000));
