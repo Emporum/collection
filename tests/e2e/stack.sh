@@ -49,3 +49,4 @@ node "$E2E/proxy.js" & PIDS+=($!)
 SUPABASE_SERVICE_ROLE_KEY=$SERVICE_KEY APP_URL=http://localhost:3000 node_modules/.bin/next start -p 3000 >/tmp/next.log 2>&1 & PIDS+=($!)
 for i in $(seq 1 60); do curl -s -o /dev/null localhost:3000/login && curl -sf localhost:8000/auth/v1/health >/dev/null && break; sleep 0.5; done
 python3 "$E2E/acceptance.py"
+python3 "$E2E/navigation.py"

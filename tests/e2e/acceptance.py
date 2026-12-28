@@ -224,15 +224,6 @@ with sync_playwright() as pw:
     o.emulate_media(media="print"); pdf = o.pdf(format="A4", landscape=True); o.emulate_media(media="screen")
     open(f"{SHOTS}/huge-sheet.pdf", "wb").write(pdf); check("11315 bills: PDF generated", len(pdf) > 100000)
 
-    # paging must commit every time: a route-level loading.tsx made about 1 in 10 of these clicks silently do nothing
-    for who, pg, path in (("owner", o, f"/routes/{huge}"), ("owner", o, "/bills"), ("salesperson", a, "/my")):
-        stuck = 0
-        for _ in range(40):
-            pg.goto(APP + path); u = pg.url; pg.get_by_role("link", name=re.compile("^Next")).first.click()
-            try: pg.wait_for_url(lambda x: x != u, timeout=8000)
-            except Exception: stuck += 1
-        check(f"{who} {path.split('/')[1]}: 40 of 40 next-page clicks arrive", stuck == 0)
-
     # handover saved by the server but the response is lost, then retried (also after a reload)
     n0 = int(sql("select count(*) from cash_handovers"))
     url = f"{APP}/handovers?mode=period&salesperson={spa}&from=2020-01-01&to=2099-01-01"
