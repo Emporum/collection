@@ -37,3 +37,10 @@ test("length-constraint violations get a useful message; the session cookie is s
   assert.equal(friendlyError('new row violates check constraint "return_requests_reason_len_chk"', "23514"), ERROR_MESSAGES.TEXT_TOO_LONG);
   assert.equal(cookieOptions.httpOnly, true);
 });
+
+// A route-level loading.tsx can leave a client navigation or server-action refresh uncommitted (vercel/next.js#86151):
+// paging and forms then silently stop responding. Do not add one back without repeating the browser paging check.
+test("no route has a loading.tsx boundary", async () => {
+  const { readdirSync } = await import("node:fs");
+  assert.deepEqual(readdirSync("src/app", { recursive: true }).filter(f => /(^|[\\/])loading\.[jt]sx?$/.test(String(f))), []);
+});

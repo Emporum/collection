@@ -3,6 +3,7 @@ import { csvRow } from "@/lib/csv";
 import { getCtx } from "@/lib/auth";
 import { likePattern } from "@/lib/search";
 import { isIsoDate } from "@/lib/validate";
+import { loggableCode } from "@/lib/errors";
 export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams; const sb = supabaseServer();
@@ -20,10 +21,10 @@ export async function GET(req: Request) {
     if (sp.get("pf")) q = q.gte("paid_date", sp.get("pf")!); if (sp.get("pt")) q = q.lte("paid_date", sp.get("pt")!);
     if (sp.get("bf")) q = q.gte("bill_date", sp.get("bf")!); if (sp.get("bt")) q = q.lte("bill_date", sp.get("bt")!);
     const { data, count, error } = await q;
-    if (error || count === null) return new Response("Export failed", { status: 500 });
+    if (error || count === null) { console.error("export_error", error ? loggableCode(error.message, error.code) : "NO_COUNT"); return new Response("Export failed", { status: 500 }); }
     total = count;
     const rows = data ?? [];
-    if (!rows.length && from < total) return new Response("Export failed", { status: 500 });
+    if (!rows.length && from < total) { console.error("export_error", "SHORT_PAGE"); return new Response("Export failed", { status: 500 }); }
     rows.forEach(r => lines.push(csvRow([r.bill_number, r.bill_date, r.amount, r.paid_date, r.retention_until], [0])));
     from += rows.length;
   }

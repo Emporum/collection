@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { supabaseServer } from "@/lib/supabase";
 import { acceptInvitation, type AdminPort } from "@/lib/acceptInvitation";
 import { fail, isControlFlow, type ActionState } from "@/lib/actionState";
+import { loggableCode } from "@/lib/errors";
 
 const MESSAGES = {
   PASSWORD: "Check the password: at least 10 characters and both entries must match.",
@@ -20,10 +21,12 @@ export async function acceptInvite(_prev: ActionState, fd: FormData): Promise<Ac
     let admin: ReturnType<typeof supabaseAdmin>;
     try { admin = supabaseAdmin(); } catch { return fail(MESSAGES.FAILED); }
     const port: AdminPort = {
-      rpc: async (name, args) => { const r = await admin.rpc(name, args); return { data: r.data, error: r.error ? { message: r.error.message } : null }; },
+      rpc: async (name, args) => { const r = await admin.rpc(name, args); if (r.error) console.error("invite_rpc_error", name, loggableCode(r.error.message, r.error.code));
+        return { data: r.data, error: r.error ? { message: r.error.message } : null }; },
       createUser: async ({ email, password, invitationId }) => {
         // app_metadata can only be written with the service key; it is the provenance marker accept_invitation requires.
         const r = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { collection_invitation: invitationId } });
+        if (r.error) console.error("invite_create_user_error", r.error.status ?? "UNKNOWN");
         return { id: r.data?.user?.id ?? null, error: r.error ? r.error.message : null };
       },
       setPassword: async (id, password) => { const r = await admin.auth.admin.updateUserById(id, { password }); return { error: r.error ? r.error.message : null }; },

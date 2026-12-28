@@ -12,6 +12,7 @@ export async function sendInvitationEmail(to: string, link: string, salespersonN
       body: JSON.stringify({ from, to: [to], subject: `${businessName} invited you to Collection`,
         text: `Hi ${salespersonName},\n\n${businessName} invited you to record collections. Set your password here (valid for 7 days, single use):\n${link}\n\nIf you did not expect this, ignore this email.`,
         html: `<p>Hi ${esc(salespersonName)},</p><p>${esc(businessName)} invited you to record collections.</p><p><a href="${esc(link)}">Set your password</a> (valid for 7 days, single use).</p><p>If you did not expect this, ignore this email.</p>` }) });
+    if (!r.ok) console.error("email_error", r.status);   // status only: never the address, link or response body
     return r.ok ? { sent: true } : { sent: false, reason: "PROVIDER_ERROR" };
-  } catch { return { sent: false, reason: "PROVIDER_ERROR" }; }
+  } catch { console.error("email_error", "NETWORK"); return { sent: false, reason: "PROVIDER_ERROR" }; }
 }

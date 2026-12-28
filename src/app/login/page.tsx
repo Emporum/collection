@@ -14,7 +14,7 @@ async function login(fd: FormData) {
   // Per account+address (so a stranger cannot lock the owner out from elsewhere) and a looser per-address ceiling.
   if (!(await allow("login", who, 10, 900)) || !(await allow("login-ip", ip, 100, 900))) redirect("/login?error=limit");
   const { error } = await supabaseServer().auth.signInWithPassword({ email, password });
-  if (error) redirect("/login?error=1");
+  if (error) { if ((error.status ?? 500) >= 500) console.error("login_error", error.status ?? "UNKNOWN"); redirect("/login?error=1"); }
   await forget("login", who);
   redirect(await homeFor());
 }

@@ -180,6 +180,7 @@ with sync_playwright() as pw:
     ta = token("asha@e2e.test", PW)
     check("salesperson cannot read bills over the API", http("GET", "/rest/v1/bills?select=id", token=ta)[1] == [])
     check("salesperson cannot write tables over the API", http("POST", "/rest/v1/routes", {"business_id": biz, "name": "x", "visit_weekday": 1}, token=ta)[0] >= 400)
+    check("direct record_handover is refused through the API", http("POST", "/rest/v1/rpc/record_handover", {"p_mode": "period", "p_assignment": None, "p_salesperson": spa, "p_from": "2020-01-01", "p_to": "2099-01-01", "p_date": None, "p_reported_cash": 1, "p_reported_digital": 0, "p_notes": None}, token=token("owner@e2e.test", PW))[1].get("code") == "42501" and sql("select count(*) from cash_handovers") == "0")
     check("anon cannot call RPCs", http("POST", "/rest/v1/rpc/sp_route_summary", {})[0] >= 400)
 
     # > 1000 rows with PostgREST capping every response at 1000
@@ -222,6 +223,15 @@ with sync_playwright() as pw:
     print(f"print view load {time.time()-t0:.1f}s")
     o.emulate_media(media="print"); pdf = o.pdf(format="A4", landscape=True); o.emulate_media(media="screen")
     open(f"{SHOTS}/huge-sheet.pdf", "wb").write(pdf); check("11315 bills: PDF generated", len(pdf) > 100000)
+
+    # paging must commit every time: a route-level loading.tsx made about 1 in 10 of these clicks silently do nothing
+    for who, pg, path in (("owner", o, f"/routes/{huge}"), ("owner", o, "/bills"), ("salesperson", a, "/my")):
+        stuck = 0
+        for _ in range(40):
+            pg.goto(APP + path); u = pg.url; pg.get_by_role("link", name=re.compile("^Next")).first.click()
+            try: pg.wait_for_url(lambda x: x != u, timeout=8000)
+            except Exception: stuck += 1
+        check(f"{who} {path.split('/')[1]}: 40 of 40 next-page clicks arrive", stuck == 0)
 
     # handover saved by the server but the response is lost, then retried (also after a reload)
     n0 = int(sql("select count(*) from cash_handovers"))

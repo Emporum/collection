@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { supabaseServer } from "@/lib/supabase";
+import { loggableCode } from "@/lib/errors";
 
 export type Ctx = { userId: string; role: "owner" | "salesperson"; businessId: string; salespersonId: string | null; active: boolean; name: string | null };
 export type Session = { signedIn: boolean; ctx: Ctx | null };
@@ -12,7 +13,8 @@ async function readSession(): Promise<Session> {
   const sb = supabaseServer();
   const { data: { user } } = await sb.auth.getUser();           // validates the JWT with Supabase Auth (not just the cookie)
   if (!user) return { signedIn: false, ctx: null };
-  const { data } = await sb.rpc("whoami");
+  const { data, error } = await sb.rpc("whoami");
+  if (error) console.error("whoami_error", loggableCode(error.message, error.code));
   if (!data || (data.role !== "owner" && data.role !== "salesperson")) return { signedIn: true, ctx: null };   // no default role
   return { signedIn: true, ctx: { userId: data.user_id, role: data.role, businessId: data.business_id, salespersonId: data.salesperson_id ?? null,
     active: !!data.active, name: data.name ?? null } };
