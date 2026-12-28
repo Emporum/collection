@@ -91,7 +91,7 @@ select t.claim('a1000000-0000-0000-0000-000000000001');
 do $$ declare a uuid; h uuid; st text; today date := (now() at time zone 'Asia/Kolkata')::date; n int; hrow cash_handovers%rowtype; chk jsonb; begin
   -- A: reversal AFTER the snapshot, BEFORE confirmation; owner confirms the reported total. Must NOT be a clean zero-discrepancy confirmation.
   a := t.setup_ho(array['cash'], array[300]); perform verify_submission(t.sub(1));
-  h := record_handover('assignment', a, null, null, null, null, 300, 0, null);
+  h := t.handover('assignment', a, null, null, null, null, 300, 0, null);
   perform t.ok((select count(*) from handover_items where handover_id = h and kind = 'verified' and amount = 300) = 1, 'A: snapshot membership recorded (1 verified cash item of 300)');
   perform reverse_payment(t.pay_of(t.sub(1)), 'cheque bounced');
   chk := handover_check(h); perform t.ok((chk->>'reversed_count')::int = 1 and (chk->>'cash_reversed')::numeric = 300 and (chk->>'cash_expected_adjusted')::numeric = 0, 'A: handover_check reports the reversal before confirmation');
@@ -103,7 +103,7 @@ do $$ declare a uuid; h uuid; st text; today date := (now() at time zone 'Asia/K
   perform t.ok((select count(*) from reconciliation_items where handover_id = h and status = 'open' and channel = 'cash' and amount = 300) = 1, 'A: one open reconciliation item for the reversed payment');
   -- B: reversal before confirmation; owner confirms what was ACTUALLY received (0) -> legitimately confirmed, but still flagged for reconciliation
   a := t.setup_ho(array['cash'], array[300]); perform verify_submission(t.sub(1));
-  h := record_handover('assignment', a, null, null, null, null, 300, 0, null);
+  h := t.handover('assignment', a, null, null, null, null, 300, 0, null);
   perform reverse_payment(t.pay_of(t.sub(1)), 'reversed before confirmation');
   st := confirm_handover(h, false, 0, 0, null);
   select * into hrow from cash_handovers where id = h;
@@ -112,7 +112,7 @@ do $$ declare a uuid; h uuid; st text; today date := (now() at time zone 'Asia/K
   -- C: multiple reversals, mixed channels, plus a pending item
   a := t.setup_ho(array['cash','upi','cash','cash'], array[100, 200, 300, 50]);
   perform verify_submission(t.sub(1)); perform verify_submission(t.sub(2)); perform verify_submission(t.sub(3));      -- 4th stays pending
-  h := record_handover('assignment', a, null, null, null, null, 450, 200, null);
+  h := t.handover('assignment', a, null, null, null, null, 450, 200, null);
   perform t.ok((select expected_amount = 450 and digital_expected = 200 and cash_pending = 50 from cash_handovers where id = h), 'C: snapshot expected cash 450 (incl. 50 pending), digital 200');
   perform reverse_payment(t.pay_of(t.sub(1)), 'c1 reversal'); perform reverse_payment(t.pay_of(t.sub(2)), 'c2 reversal');
   chk := handover_check(h); perform t.ok((chk->>'reversed_count')::int = 2 and (chk->>'cash_reversed')::numeric = 100 and (chk->>'digital_reversed')::numeric = 200, 'C: two reversals counted per channel (cash 100, digital 200)');
@@ -123,7 +123,7 @@ do $$ declare a uuid; h uuid; st text; today date := (now() at time zone 'Asia/K
   perform t.ok((select count(*) from reconciliation_items where handover_id = h) = 2 and (select count(*) from reconciliation_items where handover_id = h and channel = 'digital' and amount = 200) = 1, 'C: two reconciliation items (cash 100, digital 200)');
   -- D: reversal AFTER confirmation (two payments) -> items, handover untouched
   a := t.setup_ho(array['cash','cash'], array[100, 200]); perform verify_submission(t.sub(1)); perform verify_submission(t.sub(2));
-  h := record_handover('assignment', a, null, null, null, null, 300, 0, null);
+  h := t.handover('assignment', a, null, null, null, null, 300, 0, null);
   st := confirm_handover(h, true, null, null, null); perform t.ok(st = 'confirmed', 'D: clean confirmation before any reversal');
   select * into hrow from cash_handovers where id = h; 
   perform reverse_payment(t.pay_of(t.sub(1)), 'd1 reversal'); perform reverse_payment(t.pay_of(t.sub(2)), 'd2 reversal');
@@ -131,7 +131,7 @@ do $$ declare a uuid; h uuid; st text; today date := (now() at time zone 'Asia/K
   perform t.ok((select to_jsonb(x) from cash_handovers x where id = h) = to_jsonb(hrow), 'D: the confirmed handover row is byte-for-byte unchanged');
   -- E: pending at snapshot, verified, then reversed, before confirmation (membership via submission)
   a := t.setup_ho(array['cash'], array[400]);
-  h := record_handover('assignment', a, null, null, null, null, 400, 0, null);
+  h := t.handover('assignment', a, null, null, null, null, 400, 0, null);
   perform t.ok((select kind = 'pending' from handover_items where handover_id = h), 'E: snapshot item is the pending submission');
   perform verify_submission(t.sub(1)); perform reverse_payment(t.pay_of(t.sub(1)), 'e1 reversal');
   chk := handover_check(h); perform t.ok((chk->>'cash_reversed')::numeric = 400, 'E: reversal of the payment a pending item became is found');
@@ -140,13 +140,13 @@ do $$ declare a uuid; h uuid; st text; today date := (now() at time zone 'Asia/K
   -- F: reversal BEFORE the snapshot is simply excluded (no double adjustment)
   a := t.setup_ho(array['cash','cash'], array[100, 200]); perform verify_submission(t.sub(1)); perform verify_submission(t.sub(2));
   perform reverse_payment(t.pay_of(t.sub(1)), 'f1 reversal');
-  h := record_handover('assignment', a, null, null, null, null, 200, 0, null);
+  h := t.handover('assignment', a, null, null, null, null, 200, 0, null);
   perform t.ok((select expected_amount = 200 from cash_handovers where id = h), 'F: reversal before the snapshot is excluded from expected (200)');
   st := confirm_handover(h, true, null, null, null);
   perform t.ok(st = 'confirmed' and (select cash_reversed = 0 and cash_discrepancy = 0 from cash_handovers where id = h) and not exists (select 1 from reconciliation_items where handover_id = h), 'F: clean confirmation, no adjustment, no items');
   -- G: draft handover gets its membership at submit time
   a := t.setup_ho(array['cash'], array[100]); perform verify_submission(t.sub(1));
-  h := record_handover('assignment', a, null, null, null, null, 100, 0, null, 'draft');
+  h := t.handover('assignment', a, null, null, null, null, 100, 0, null, 'draft');
   perform t.ok(not exists (select 1 from handover_items where handover_id = h), 'G: a draft has no membership yet');
   perform submit_handover(h);
   perform t.ok((select count(*) from handover_items where handover_id = h) = 1, 'G: membership created at submit');

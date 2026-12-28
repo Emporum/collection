@@ -80,7 +80,7 @@ race "R4 verify_submission vs reactivate_salesperson" $ITER2 setup_verify_react
 setup_rev_conf() { reset_s3; local b=$(nb 'P0H-' 1000); local a=$(as $OWN "select assign_bills('$S3', array['$b']::uuid[], null)")
   as $U3 "select submit_collection('$b', 300, 'cash', null, null, null, 'p0h-$RANDOM$RANDOM$1')" >/dev/null
   local s=$(sq "select id from collection_submissions where bill_id='$b'"); as $OWN "select verify_submission('$s')" >/dev/null
-  local p=$(sq "select id from payments where submission_id='$s'"); local h=$(as $OWN "select record_handover('assignment','$a',null,null,null,null,300,0,null)")
+  local p=$(sq "select id from payments where submission_id='$s'"); local h=$(as $OWN "select record_handover_once(gen_random_uuid(),'assignment','$a',null,null,null,null,300,0,null)->>'id'")
   echo "select reverse_payment('$p','race reversal')|select confirm_handover('$h', true, null, null, 'racing confirm')|$h|$p"; }
 dl=0; lost=0; incons=0
 for i in $(seq 1 $ITER2); do

@@ -13,9 +13,9 @@ do $$ declare b1 uuid; b2 uuid; b3 uuid; a1 uuid; a2 uuid; h1 uuid; h2 uuid; h3 
   perform record_collection(jsonb_build_array(jsonb_build_object('bill_id', b1, 'amount', '100')), null, 'cash', 'hc', a1, null, null, 'hc-key-00001');
   perform record_collection(jsonb_build_array(jsonb_build_object('bill_id', b2, 'amount', '100')), null, 'cash', 'hc', a1, null, null, 'hc-key-00002');
   perform record_collection(jsonb_build_array(jsonb_build_object('bill_id', b3, 'amount', '100')), null, 'cash', 'hc', a2, null, null, 'hc-key-00003');
-  h1 := record_handover('assignment', a1, null, null, null, null, 200, 0, 'hc1');
-  h2 := record_handover('assignment', a2, null, null, null, null, 100, 0, 'hc2');
-  h3 := record_handover('period', null, 'a3000000-0000-0000-0000-000000000001', current_date, current_date, null, 50, 0, 'hc3 draft', 'draft');
+  h1 := t.handover('assignment', a1, null, null, null, null, 200, 0, 'hc1');
+  h2 := t.handover('assignment', a2, null, null, null, null, 100, 0, 'hc2');
+  h3 := t.handover('period', null, 'a3000000-0000-0000-0000-000000000001', current_date, current_date, null, 50, 0, 'hc3 draft', 'draft');
   select id into p1 from payments where bill_id = b1 and kind = 'payment';
   perform reverse_payment(p1, 'reversed after the handover was recorded');          -- h1 now has one reversal since it was recorded
   perform t.put('H1', h1::text); perform t.put('H2', h2::text); perform t.put('H3', h3::text);

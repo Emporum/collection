@@ -72,7 +72,7 @@ def worker(wid, stop):
             elif op == "handover":
                 a = ids(c, f"select id from collection_assignments where business_id='{BIZ}' order by random() limit 1")
                 if not a: continue
-                sql, args = "select record_handover('assignment',%s,null,null,null,null,0,0,null)", (a[0],)
+                sql, args = "select record_handover_once(gen_random_uuid(),'assignment',%s,null,null,null,null,0,0,null)", (a[0],)
             elif op == "confirm":
                 h = ids(c, f"select id from cash_handovers where status='submitted' and business_id='{BIZ}' order by random() limit 1")
                 if not h: continue

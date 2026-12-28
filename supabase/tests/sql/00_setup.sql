@@ -21,6 +21,10 @@ end $$;
 create function t.inv(h text) returns uuid language sql stable security definer set search_path = public, pg_temp as $$ select id from public.salesperson_invitations where token_hash = h $$;
 create function t.stored_hash(i uuid) returns text language sql stable security definer set search_path = public, pg_temp as $$ select token_hash from public.salesperson_invitations where id = i $$;
 create function t.inv_nonce(h text) returns uuid language sql stable security definer set search_path = public, pg_temp as $$ select claim_nonce from public.salesperson_invitations where token_hash = h $$;
+-- Records a handover the way a client must since 0015: through record_handover_once with a fresh key. Not SECURITY DEFINER.
+create function t.handover(p_mode text, p_assignment uuid, p_salesperson uuid, p_from date, p_to date, p_date date,
+  p_cash numeric, p_digital numeric, p_notes text, p_status text default 'submitted') returns uuid language sql as $$
+  select (public.record_handover_once(gen_random_uuid(), p_mode, p_assignment, p_salesperson, p_from, p_to, p_date, p_cash, p_digital, p_notes, p_status)->>'id')::uuid $$;
 grant execute on all functions in schema t to authenticated, anon, service_role;
 
 insert into auth.users(id, email) values

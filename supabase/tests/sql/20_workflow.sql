@@ -146,7 +146,7 @@ select t.claim('a2000000-0000-0000-0000-000000000001');
 do $$ begin
   perform t.sub(t.get('B8')::uuid, 250, 'cash', 'key-b8-0001');
   perform t.sub(t.get('B8')::uuid, 100, 'upi', 'key-b8-0002');
-  perform t.err($q$select record_handover('period', null, 'a3000000-0000-0000-0000-000000000001', current_date, current_date, null, 1, 1, null)$q$, 'NOT_AUTHORIZED', 'salesperson cannot record a handover');
+  perform t.err($q$select t.handover('period', null, 'a3000000-0000-0000-0000-000000000001', current_date, current_date, null, 1, 1, null)$q$, 'NOT_AUTHORIZED', 'salesperson cannot record a handover');
   perform t.err(format('select confirm_handover(%L, true, null, null, null)', gen_random_uuid()), 'NOT_AUTHORIZED', 'salesperson cannot confirm a handover');
   perform t.err(format('select resolve_handover(%L, ''fine'')', gen_random_uuid()), 'NOT_AUTHORIZED', 'salesperson cannot resolve a handover');
 end $$;
@@ -155,9 +155,9 @@ do $$ declare today date := (now() at time zone 'Asia/Kolkata')::date; p jsonb; 
   p := handover_preview('period', null, 'a3000000-0000-0000-0000-000000000001', today, today);
   perform t.ok((p->>'cash_verified')::numeric = 850 and (p->>'cash_pending')::numeric = 250 and (p->>'cash_expected')::numeric = 1100, 'expected cash = verified 850 + pending 250 (shown separately)');
   perform t.ok((p->>'digital_verified')::numeric = 650 and (p->>'digital_pending')::numeric = 100 and (p->>'digital_expected')::numeric = 750, 'digital tracked separately: verified 650 + pending 100');
-  perform t.err(format('select record_handover(''period'', null, %L, %L, %L, null, 10.005, 0, null)', 'a3000000-0000-0000-0000-000000000001', today, today), 'INVALID_AMOUNT', 'handover amount with 3 decimals rejected, not rounded');
-  perform t.err(format('select record_handover(''period'', null, %L, %L, %L, null, 1, 1, null)', 'b3000000-0000-0000-0000-000000000001', today, today), 'SALESPERSON_NOT_FOUND', 'cannot record for another business''s salesperson');
-  h := record_handover('period', null, 'a3000000-0000-0000-0000-000000000001', today, today, today, 1100, 750, 'n'); perform t.put('H1', h::text);
+  perform t.err(format('select t.handover(''period'', null, %L, %L, %L, null, 10.005, 0, null)', 'a3000000-0000-0000-0000-000000000001', today, today), 'INVALID_AMOUNT', 'handover amount with 3 decimals rejected, not rounded');
+  perform t.err(format('select t.handover(''period'', null, %L, %L, %L, null, 1, 1, null)', 'b3000000-0000-0000-0000-000000000001', today, today), 'SALESPERSON_NOT_FOUND', 'cannot record for another business''s salesperson');
+  h := t.handover('period', null, 'a3000000-0000-0000-0000-000000000001', today, today, today, 1100, 750, 'n'); perform t.put('H1', h::text);
   perform t.ok((select status from cash_handovers where id = h) = 'submitted', 'recorded handover is submitted, not complete');
   perform t.err(format('select confirm_handover(%L, false, 1000, 750, null)', h), 'DISCREPANCY_REASON_REQUIRED', 'shortfall requires a reason');
   st := confirm_handover(h, false, 1000, 750, 'owner counted 1000 cash');
@@ -180,12 +180,12 @@ do $$ declare h2 uuid; h3 uuid; st text; begin
   perform t.ok((select status = 'resolved' and expected_amount = 1100 and received_amount = 1000 and cash_discrepancy = 100 and resolved_by is not null from cash_handovers where id = t.get('H1')::uuid),
     'resolved: original amounts and discrepancy preserved, resolver recorded');
   -- assignment-based handover, confirm reported total (assignment 1: B1,B2 payments + B8 pending) -> use only completed bills' payments via a fresh scope
-  h2 := record_handover('assignment', t.get('ASG1')::uuid, null, null, null, null, 850, 650 + 0, null);
+  h2 := t.handover('assignment', t.get('ASG1')::uuid, null, null, null, null, 850, 650 + 0, null);
   -- expected for the assignment includes pending B8: cash 850+250, digital 650+100, so reporting 850/650 is a shortfall -> disputed
   st := confirm_handover(h2, true, null, null, 'reported excludes pending items');
   perform t.ok(st = 'disputed', 'confirming the reported total below expected is disputed (needs reason)');
   perform t.put('H2', h2::text);
-  h3 := record_handover('assignment', t.get('ASG1')::uuid, null, null, null, null, 1100, 750, null, 'draft');
+  h3 := t.handover('assignment', t.get('ASG1')::uuid, null, null, null, null, 1100, 750, null, 'draft');
   perform t.ok((select status from cash_handovers where id = h3) = 'draft', 'draft handover supported');
   perform submit_handover(h3);
   st := confirm_handover(h3, true, null, null, null);
