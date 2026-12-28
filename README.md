@@ -94,3 +94,6 @@ Route-sheet outstanding and archive status use the existing `bill_balances` defi
 
 ## Test commands
 `npm run typecheck`, `lint`, `test`, `test:sql`, `test:concurrency` (after `test:sql`), `test:sql:upgrade`, `build`, and `test:e2e` (browser run on a local Auth + PostgREST stack; see `tests/e2e/stack.sh`). Node 20.9 or later.
+
+## Large route sheets and handover retries (migrations 0013, 0014)
+Route sheets show 500 bills per page; "Print all" produces every bill. Recording a handover is safe to retry. Apply `0013` and `0014` before deploying. Details and limits: RELEASE.md.

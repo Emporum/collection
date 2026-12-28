@@ -1,4 +1,4 @@
-# Deploying Collection Production Candidate 1.0
+# Deploying Collection Production Candidate 1.1
 
 Do every step on a **staging** project first, then repeat on production.
 
@@ -21,6 +21,8 @@ Do every step on a **staging** project first, then repeat on production.
 New project: apply `supabase/migrations/0001` … `0012` in order, once each (`supabase link` then `supabase db push`, or paste each file into the SQL editor).
 Existing v10 database: back it up first (step 9), then apply only `0010`, `0011`, `0012`. They add objects and replace three functions; they change no rows. v10 keeps working against the upgraded database.
 If a file stops with `SECURITY GUARD` or `unexpected definition`, its transaction has rolled back: stop and investigate, do not edit around it.
+
+**1.1:** new project: apply `0001` … `0014`. Existing 1.0 database: back up, apply `0013` then `0014`, then deploy the app. Both are additive and change no existing rows; the 1.0 app keeps working.
 
 ## 4. Initial owner
 Authentication → Users → Add user (tick "auto confirm"), then in the SQL editor:
@@ -67,6 +69,7 @@ Test entries stay in the ledger by design, so prefer running this on staging.
 - **Rehearse a restore** into a new project at least once, then compare `select count(*), sum(amount) from bills` and `payments` with production. An untested backup is not a backup.
 
 ## 10. Rolling back a release
+- From 1.1 to 1.0: redeploy the old build and keep 0013/0014 in place. The 1.0 app records handovers without duplicate protection and has the 10,000-bill route ceiling.
 - Roll back the **application** only: redeploy the previous build. Migrations 0010–0012 are additive, so the database stays as it is.
 - Do not drop objects, restore an old dump over live data, or delete ledger rows: payments recorded since the backup would be lost. Fix database problems with a new forward migration.
 - The previous v10 app runs on Next 14, which has unpatched critical advisories. Treat rolling back to it as a short emergency measure.

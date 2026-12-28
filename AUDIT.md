@@ -33,3 +33,9 @@ No Supabase Auth/PostgREST stack was available: login, the invitation flow again
 `0009_routes.sql` adds business-scoped weekly routes, the nullable `bills.route_id` composite FK/index, and appends `route_id` to `bill_balances` without reordering existing columns. `routes` has RLS read access for the caller's own business and no direct API write privileges. Owner-only SECURITY DEFINER RPCs (`create_route`, `update_route`, `delete_route`, `set_bill_route`, `assign_bills_to_route`) pin `search_path`, are explicitly revoked from PUBLIC/anon, and audit route and bill-route changes with previous/new values. `route_summary()` is SECURITY INVOKER. `create_bill` is recreated with a required active same-business route parameter; the old seven-argument signature is dropped. `sp_my_bills` is dropped/recreated with appended route metadata while retaining its assigned-bill scope and security attributes.
 
 Route-sheet unpaid/archive semantics deliberately reuse `bill_balances`: only rows with `is_archived=false` and `balance>0` appear; verified collected and outstanding remain the ledger-derived values. Pending submissions are shown separately, matching the bill-detail screen and not reducing the verified balance. Legacy bills remain nullable / No route. No existing financial workflow or authorization rule is intentionally widened.
+
+## Release 1.1 (migrations 0013, 0014)
+- Fixed: route sheets hid the bill list above 10,000 bills.
+- Fixed: a retried handover could create a second record from the app.
+- Fixed during work: Chromium failed to print 11,315 bills from the hydrated page; the print view is now static HTML.
+- Open: direct calls to `record_handover` bypass the key (see RELEASE.md).

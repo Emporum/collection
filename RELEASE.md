@@ -1,3 +1,49 @@
+# Collection Production Candidate 1.1
+
+Verdict: **READY AFTER DOCUMENTED DEPLOYMENT CONFIGURATION** (DEPLOYMENT.md, including migrations 0013 and 0014 and the manual Auth settings).
+
+## Changes
+- **Route sheets have no bill ceiling.** `owner_route_sheet_page` / `sp_route_sheet_page` page by keyset `(bill_date, bill_number, bill_id)`, 500 bills per screen. "Print all" (`/routes/[id]/print`, `/my/routes/[id]/print`) is a static HTML page loaded in 1,000-bill chunks. It is shown only if row count and four money sums equal separately computed totals (3 attempts, then an error).
+- **Handovers are idempotent.** The browser keeps one key per submission until confirmed. `record_handover_once` allows one handover per key per business; a different payload on a used key fails with `HANDOVER_KEY_CONFLICT`.
+
+## Database objects
+- 0013: functions `owner_route_sheet_page`, `sp_route_sheet_page` (EXECUTE: authenticated only; pinned search_path). No new index: `bills_biz_route_idx` / `bills_biz_date_idx` are used, and a trial composite index gave no measurable gain while changing the bill-search plan.
+- 0014: columns `cash_handovers.idempotency_key`, `request_hash`; constraint `cash_handovers_idem_chk`; unique index `cash_handovers_idem_uk`; function `record_handover_once`.
+
+## Tests (fresh clone of commit a46a4d4)
+| Command | Result |
+|---|---|
+| npm ci | pass |
+| typecheck, lint | pass |
+| npm test | 83/83 |
+| test:sql | 713 assertions, all pass |
+| test:concurrency | 64/64 |
+| test:sql:upgrade | pass, data unchanged |
+| build | pass |
+| npm audit | 0 vulnerabilities |
+| test:e2e (browser) | 70/70, including the 18-step owner/salesperson workflow |
+
+## Route-sheet stress (11,315 bills, 40 dates)
+- SQL: 12 chunks of 1,000 (and 23 of 500): 0 duplicates, 0 missing, strictly oldest first; amount, collected, balance and pending equal base-table sums.
+- Isolation: salespeople saw exactly their 3,000 and 2,000 assigned bills; another business saw none; anon refused.
+- Browser: 23 screen pages; print view identical in content and order; PDF generated (headless Chromium).
+- Timings (local PostgreSQL 16, warm): owner first page with totals 90 ms (131 ms first call); 1,000-bill chunk 18 ms; salesperson (3,000 bills) 25 ms; print view load 2.5 s in the browser.
+- Plans: owner pages use `bills_biz_date_idx` with an incremental sort and `payments_bill_idx` per bill; the totals query scans the business's bills and probes payments and assignment items by index.
+
+## Handover tests
+Retry returns the original id with no new audit row; 15 rounds of 8 simultaneous duplicates created one row each; differing payloads conflict; another business cannot replay (and may reuse the key); salesperson and anon refused; retry after a lost response (database level, browser, browser after reload) did not duplicate.
+
+## Remaining risks
+- `record_handover` (0004) is still executable by a signed-in owner and has no key. Kept so the deployed 1.0 app and existing tests work. Revoke it in a later migration after 1.1 is live.
+- Keyset paging was not tested with writes happening during a walk. A bill whose date is edited mid-walk could be seen twice or missed on screen.
+- The print check compares count and sums, not every row.
+- Printing was not tried on a physical printer or other browsers; nothing above 11,315 bills was tested.
+- One browser run in the working copy timed out while paging; it did not recur and its cause is unknown.
+- The 1.0 RPCs `owner_route_sheet` / `sp_route_sheet` remain (with their ceiling) for the old app; 1.1 does not call them.
+- Two browser assertions changed: "all 1,300 rows on screen" is now "500 on screen, 1,300 in the print view".
+
+---
+
 # Collection Production Candidate 1.0
 
 **Verdict: READY AFTER DOCUMENTED DEPLOYMENT CONFIGURATION** (see DEPLOYMENT.md). Validated on a local stack
