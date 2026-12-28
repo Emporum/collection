@@ -1,6 +1,6 @@
-# Deploying Collection Production Candidate 1.1
+# Deploying Collection Production Candidate 1.2
 
-Do every step on a **staging** project first, then repeat on production.
+Do every step on a **staging** project first (checklist: `STAGING.md`), then repeat on production.
 
 ## 1. Supabase project
 1. Create a project (region close to your users, e.g. Mumbai). Use a long, unique database password.
@@ -23,6 +23,15 @@ Existing v10 database: back it up first (step 9), then apply only `0010`, `0011`
 If a file stops with `SECURITY GUARD` or `unexpected definition`, its transaction has rolled back: stop and investigate, do not edit around it.
 
 **1.1:** new project: apply `0001` … `0014`. Existing 1.0 database: back up, apply `0013` then `0014`, then deploy the app. Both are additive and change no existing rows; the 1.0 app keeps working.
+
+### 1.2 rollout (0015, 0016)
+New project: apply `0001` to `0016`.
+
+Existing database, in **two steps** so the running app never breaks:
+1. Back up. Apply any of `0013`, `0014` not yet applied, then `0016` (adds two read functions only). Deploy 1.2. Check Print all and record a handover.
+2. When no 1.0 instance is running anywhere (1.1 and 1.2 are both fine), apply `0015`. Check that a handover still records.
+
+Run these files one at a time in the SQL editor. `supabase db push` would apply `0015` together with `0016`, which breaks handover recording for a running 1.0 app.
 
 ## 4. Initial owner
 Authentication → Users → Add user (tick "auto confirm"), then in the SQL editor:
@@ -69,6 +78,8 @@ Test entries stay in the ledger by design, so prefer running this on staging.
 - **Rehearse a restore** into a new project at least once, then compare `select count(*), sum(amount) from bills` and `payments` with production. An untested backup is not a backup.
 
 ## 10. Rolling back a release
+- From 1.2 to 1.1: redeploy the old build; keep 0015 and 0016.
+- From 1.2 or 1.1 to 1.0 after 0015: first grant `record_handover` back (see `STAGING.md` section F).
 - From 1.1 to 1.0: redeploy the old build and keep 0013/0014 in place. The 1.0 app records handovers without duplicate protection and has the 10,000-bill route ceiling.
 - Roll back the **application** only: redeploy the previous build. Migrations 0010–0012 are additive, so the database stays as it is.
 - Do not drop objects, restore an old dump over live data, or delete ledger rows: payments recorded since the backup would be lost. Fix database problems with a new forward migration.

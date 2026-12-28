@@ -1,3 +1,50 @@
+# Collection Production Candidate 1.2
+
+**Verdict: NOT READY.** Outstanding: (1) the owner has not run and confirmed `STAGING.md`; (2) the host is not confirmed, so
+print size and time are not checked against its real limits. All code items pass on a local stack (PostgreSQL 16,
+Supabase Auth 2.200.0, PostgREST 14.18 with a 1,000-row cap, Chromium), not on hosted services.
+
+## Changes
+- `0015`: clients can no longer call `record_handover` (no idempotency key); `record_handover_once` still works.
+- `0016`: "Print all" reads the sheet in one database snapshot. 1.1 read 1,000-bill chunks and compared only count and sums;
+  it accepted a sheet missing one unpaid bill and listing one paid bill (reproduced).
+- Removed all `loading.tsx` files and the unused skeleton components. With them, some next-page clicks never arrived
+  (upstream: vercel/next.js#86151). Visible change: no loading placeholders between screens.
+- Previously silent print, export, sheet, email, login, invitation and session errors now log an event name and code.
+
+## Concurrency
+- Print sheet, owner and salesperson: consistent in every read during creates, route moves, payments, reversals and pending changes.
+- Screen paging: bill date and number cannot be changed by the app, so a bill that stays on the list cannot move between pages.
+  Tested with concurrent writes: no duplicates or skips. A bill added with an older date during a walk appears only when you
+  go back or reload, and page totals describe the moment each page was loaded.
+
+## Page stalls (local, headless Chromium)
+| Screen | 1.1 | without `loading.tsx` |
+|---|---|---|
+| Owner route sheet | 2 of 39 | 0 of 35 |
+| Bills | 3 of 43 | 0 of 44 |
+| Salesperson `/my` | 6 of 34 | 0 of 47 |
+
+The trigger was isolated; the exact defect inside Next.js/React was not. Link prefetch was ruled out as the cause.
+
+## Print all (local)
+| Sheet | Response | Server time | Headless Chromium PDF |
+|---|---|---|---|
+| Owner, 11,315 bills | 1.39 MB | 2.4 to 3.2 s | pass |
+| Salesperson, 11,315 bills | 1.25 MB | 0.6 to 1.1 s | pass |
+| Owner, 30,000 bills | 4.39 MB | 1.3 to 1.7 s | **fail** |
+
+Vercel (if used) limits a non-streamed function response to 4.5 MB; 30,000 bills is at that edge and longer names could exceed it.
+Supabase's default statement timeout for signed-in users is 8 s; local database time was about 1.2 s or less, on different hardware.
+Do not rely on printing 30,000 bills in one document.
+
+## Remaining risks
+- Nothing has run on hosted Supabase, a real host, a real phone or a printer. Email delivery and restore are untested.
+- A reversed payment reopens the bill without reassigning it to the salesperson (unchanged behaviour).
+- Host access logs record URLs, which include `/invite/<token>` and bill numbers used in searches and page cursors.
+
+---
+
 # Collection Production Candidate 1.1
 
 Verdict: **READY AFTER DOCUMENTED DEPLOYMENT CONFIGURATION** (DEPLOYMENT.md, including migrations 0013 and 0014 and the manual Auth settings).

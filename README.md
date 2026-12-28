@@ -3,7 +3,7 @@
 Bill collection tracker for a business owner. Next.js 14 (App Router), TypeScript strict, Tailwind, Supabase (Postgres, Auth, RLS).
 
 ## Setup
-1. Create a Supabase project and apply **every** file in `supabase/migrations/` in name order (`0001` … `0012`), each exactly once (`supabase db push`, or the SQL editor). Full production steps: **`DEPLOYMENT.md`**.
+1. Create a Supabase project and apply **every** file in `supabase/migrations/` in name order (`0001` … `0016`), each exactly once (`supabase db push`, or the SQL editor). Full production steps: **`DEPLOYMENT.md`**.
 2. **Authentication settings (manual; they cannot be done from SQL and are NOT enforced by this repo):**
    - Supabase Dashboard > Authentication > Sign In / Providers (or "Providers" > Email) > turn **off "Allow new users to sign up"**. Salespeople are created only through owner invitations; the server uses the admin API (`auth.admin.createUser`), which still works with public signup disabled.
    - **Verify it** after deploying (replace the placeholders): `curl -s -X POST "$SUPABASE_URL/auth/v1/signup" -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{"email":"probe@example.com","password":"Probe-pass-123"}'` must return an error such as `signup_disabled`, and no user may appear in Authentication > Users.
