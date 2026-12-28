@@ -12,6 +12,26 @@ Supabase Auth 2.200.0, PostgREST 14.18 with a 1,000-row cap, Chromium), not on h
   (upstream: vercel/next.js#86151). Visible change: no loading placeholders between screens.
 - Previously silent print, export, sheet, email, login, invitation and session errors now log an event name and code.
 
+## Tests (fresh clone, code at commit f299164; later commits change documentation only)
+| Command | Result |
+|---|---|
+| npm ci | pass |
+| typecheck, lint | pass |
+| npm test | 85/85 |
+| test:sql | 727 assertions, all pass |
+| test:concurrency | 71/71 (includes 7 new print and paging checks) |
+| test:sql:upgrade, migrate_legacy.sh | pass |
+| stress.py (40 s, 8 workers) | 0 invariant failures |
+| build, npm audit | pass, 0 vulnerabilities |
+| Browser acceptance (`acceptance.py`) | 71/71 |
+| Browser next-page clicks (`navigation.py`) | 120 of 120 arrived |
+
+The two browser scripts were run as separate steps against one production build, not through a single `npm run test:e2e`,
+because of the test machine's command time limit. Stress ran at commit 01511cf (same application code and migrations).
+
+Forced database, email and backend failures logged only event names and codes; a scan of those logs found no keys, tokens,
+passwords, e-mail addresses, names, bill numbers or invitation links.
+
 ## Concurrency
 - Print sheet, owner and salesperson: consistent in every read during creates, route moves, payments, reversals and pending changes.
 - Screen paging: bill date and number cannot be changed by the app, so a bill that stays on the list cannot move between pages.
