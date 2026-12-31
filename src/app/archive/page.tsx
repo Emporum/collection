@@ -1,3 +1,4 @@
+import { EmptyRow, EmptyAction } from "@/components/shared/EmptyState";
 import { requireOwner } from "@/lib/auth";
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase";
@@ -12,7 +13,6 @@ import { Download } from "lucide-react";
 import { FilterBar, SearchFilter, SelectFilter, DateFilter } from "@/components/FilterBar";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { EmptyRow } from "@/components/shared/EmptyState";
 export const dynamic = "force-dynamic";
 type SP = { q?: string; sort?: string; pf?: string; pt?: string; bf?: string; bt?: string; page?: string };
 export default async function Archive(props: { searchParams: Promise<SP> }) {
@@ -36,6 +36,7 @@ export default async function Archive(props: { searchParams: Promise<SP> }) {
     <div className="card overflow-x-auto p-0"><table className="w-full"><thead><tr className="border-b border-border">{["Bill no.", "Bill date", "Amount", "Paid on", "Retain until", "Status"].map((h, i) => <th key={h} className={i === 2 ? "th text-right" : "th"}>{h}</th>)}</tr></thead><tbody className="divide-y divide-border">
       {(data ?? []).map(x => <tr key={x.bill_id}><td className="td whitespace-nowrap font-semibold"><Link className="link" href={`/bills/${x.bill_id}`} prefetch={false}>{x.bill_number}</Link></td><td className="td whitespace-nowrap">{x.bill_date}</td>
         <td className="td text-right">{formatINR(fromDb(x.amount))}</td><td className="td whitespace-nowrap">{x.paid_date}</td><td className="td whitespace-nowrap">{x.retention_until}</td><td className="td"><StatusBadge status="paid" /></td></tr>)}
-      {(data ?? []).length === 0 && !error && <EmptyRow cols={6} title="No paid bills match." description="Bills move here when their balance reaches zero." />}</tbody></table></div>
+      {(data ?? []).length === 0 && !error && (searchParams.q || pf || pt || bf || bt ? <EmptyRow cols={6} title="No paid bills match" description="Try a wider date range or a different number." action={<EmptyAction href="/archive">Clear filters</EmptyAction>} />
+        : <EmptyRow cols={6} title="No paid bills yet" description="A bill moves here when its balance reaches zero." action={<EmptyAction href="/collections">Record a collection</EmptyAction>} />)}</tbody></table></div>
     {!error && <Pager base="/archive" params={keep} page={r.page} total={count ?? 0} size={r.size} />}</div>);
 }

@@ -13,7 +13,7 @@ export function Wordmark({ className, credit = true }: { className?: string; cre
           <span className="text-[0.7em] font-normal text-muted-foreground">
             by{" "}
             <a href={getEmporumUrl()} target="_blank" rel="noopener noreferrer" aria-label={`${CREATOR_NAME} (opens in a new tab)`}
-              className="rounded-sm font-semibold text-muted-foreground underline decoration-muted-foreground/40 underline-offset-2 transition-colors hover:text-primary hover:decoration-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              className="rounded-sm font-semibold text-muted-foreground underline decoration-muted-foreground/40 underline-offset-2 hover:text-primary hover:decoration-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               {CREATOR_NAME}
             </a>
           </span>

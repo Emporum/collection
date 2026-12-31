@@ -7,7 +7,7 @@ export async function middleware(req: NextRequest) {
     cookieOptions,
     cookies: {
       getAll: () => req.cookies.getAll(),
-      setAll: (list: { name: string; value: string; options?: any }[]) => { res = NextResponse.next({ request: req }); list.forEach((c: { name: string; value: string; options?: any }) => res.cookies.set(c.name, c.value, c.options)); },
+      setAll: (list: { name: string; value: string; options?: any }[]) => { list.forEach((c: { name: string; value: string }) => req.cookies.set(c.name, c.value)); res = NextResponse.next({ request: req }); list.forEach((c: { name: string; value: string; options?: any }) => res.cookies.set(c.name, c.value, c.options)); },
     },
   });
   const { data: { user } } = await sb.auth.getUser();
@@ -17,4 +17,4 @@ export async function middleware(req: NextRequest) {
   return res;
 }
 // Static files never need an auth round trip. Pages and route handlers (none of which end in these extensions) are all still covered.
-export const config = { matcher: ["/((?!_next|favicon.ico|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|txt|xml|woff2?|ttf|otf)$).*)"] };
+export const config = { matcher: ["/((?!_next|favicon.ico|manifest\\.webmanifest$|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|txt|xml|woff2?|ttf|otf)$).*)"] };

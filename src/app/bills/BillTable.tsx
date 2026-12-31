@@ -1,11 +1,12 @@
 "use client";
+import { EmptyRow, EmptyAction, LoadFailed } from "@/components/shared/EmptyState";
 import Link from "next/link";
+import AddBillSheet from "./AddBillSheet";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { formatINR, fromDb } from "@/lib/money";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { EmptyRow } from "@/components/shared/EmptyState";
 import RecordCollectionSheet from "@/app/collections/RecordCollectionSheet";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { bulkAssignBillRoute } from "./actions";
@@ -48,7 +49,9 @@ export default function BillTable({ bills, routes, people, filters, total, route
     <div className="card overflow-x-auto p-0"><table className="w-full"><thead><tr className="border-b border-border">{["Select", "Bill no.", "Date", "Route", "Amount", "Collected", "Balance", "Assigned to", "Payment", ""].map((h, i) => <th key={h || "actions"} className={[4, 5, 6].includes(i) ? "th text-right" : "th"}>{h || <span className="sr-only">Actions</span>}</th>)}</tr></thead><tbody className="divide-y divide-border">
       {bills.map(x => <tr key={x.bill_id}><td className="td"><input type="checkbox" checked={selected.includes(x.bill_id)} onChange={e => toggleOne(x.bill_id, e.target.checked)} aria-label={`Select ${x.bill_number}`} /></td><td className="td whitespace-nowrap font-semibold"><Link className="link" href={`/bills/${x.bill_id}`} prefetch={false}>{x.bill_number}</Link></td><td className="td whitespace-nowrap">{x.bill_date}</td><td className="td">{routeMap.get(x.route_id ?? "")?.name ?? <span className="text-muted-foreground">{x.route_id ? (routesUnavailable ? "-" : "Unknown route") : "No route"}</span>}</td>
         <td className="td text-right">{formatINR(fromDb(x.amount))}</td><td className="td text-right">{formatINR(fromDb(x.collected))}</td><td className="td text-right font-semibold">{formatINR(fromDb(x.balance))}</td><td className="td">{x.salesperson_id ? name.get(x.salesperson_id) ?? "Assigned" : <span className="text-muted-foreground">Not assigned</span>}</td><td className="td"><StatusBadge status={x.payment_status} /></td><td className="td text-right"><RecordCollectionSheet bill={{ id: x.bill_id, no: x.bill_number, amount: fromDb(x.amount), collected: fromDb(x.collected) }} /></td></tr>)}
-      {bills.length === 0 && <EmptyRow cols={10} title={unavailable ? "-" : "No bills match."} description={unavailable ? "Bills could not be loaded." : "Clear the filters or add a bill."} />}
+      {bills.length === 0 && (unavailable ? <tr><td colSpan={10} className="td"><LoadFailed what="the bills" className="py-4" /></td></tr>
+        : hasActiveFilter ? <EmptyRow cols={10} title="No bills match these filters" description="Nothing fits this combination of search and filters." action={<EmptyAction href="/bills">Clear filters</EmptyAction>} />
+        : <EmptyRow cols={10} title="No bills yet" description="Bills you add appear here until they are paid in full." action={<AddBillSheet className="btn-ghost" listenToUrl={false} routes={routes} />} />)}
     </tbody></table></div>
   </div>;
 }

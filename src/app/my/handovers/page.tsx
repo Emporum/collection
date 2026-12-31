@@ -1,10 +1,10 @@
+import { EmptyState, EmptyAction } from "@/components/shared/EmptyState";
 import { supabaseServer } from "@/lib/supabase";
 import { requireSalesperson } from "@/lib/auth";
 import QueryError from "@/components/QueryError";
 import { formatINR, fromDb } from "@/lib/money";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { EmptyState } from "@/components/shared/EmptyState";
 export const dynamic = "force-dynamic";
 export default async function MyHandovers() {
   await requireSalesperson();
@@ -15,5 +15,5 @@ export default async function MyHandovers() {
       <div><b>Cash</b> <span className="num text-muted-foreground">expected {n(h.expected_cash)} · you reported {n(h.reported_cash)} · owner confirmed {n(h.confirmed_cash)}{h.cash_discrepancy != null && fromDb(h.cash_discrepancy) !== 0 && <> · <span className="font-semibold text-foreground">difference {n(h.cash_discrepancy)}</span></>}</span></div>
       <div><b>Digital</b> <span className="num text-muted-foreground">expected {n(h.expected_digital)} · reported {n(h.reported_digital)} · owner confirmed {n(h.confirmed_digital)}</span></div>
       {h.discrepancy_reason && <div className="rounded-xl border border-border bg-secondary/30 p-3">Owner note on difference: {h.discrepancy_reason}</div>}</li>))}</ul>
-      {(data ?? []).length === 0 && !error && <div className="card"><EmptyState title="No handovers yet." className="py-2" /></div>}</div>);
+      {(data ?? []).length === 0 && !error && <div className="card"><EmptyState title="No handovers yet" description="The owner records a handover when you give them money." action={<EmptyAction href="/my/history">View my collections</EmptyAction>} className="py-2" /></div>}</div>);
 }

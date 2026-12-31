@@ -1,3 +1,4 @@
+import { EmptyState, EmptyAction } from "@/components/shared/EmptyState";
 import { requireOwner } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase";
 import { likePattern } from "@/lib/search";
@@ -9,7 +10,6 @@ import { Suspense } from "react";
 import CollectionForm from "./CollectionForm";
 import { FilterBar, SearchFilter } from "@/components/FilterBar";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { EmptyState } from "@/components/shared/EmptyState";
 export const dynamic = "force-dynamic";
 export default async function Collections(props: { searchParams: Promise<{ q?: string; page?: string }> }) {
   const searchParams = await props.searchParams;
@@ -22,6 +22,6 @@ export default async function Collections(props: { searchParams: Promise<{ q?: s
   return (<div className="space-y-5"><PageHeader title="Collections" description="Enter what was collected against each bill. Leave a row blank if nothing was collected. Amounts are never split automatically. Save before changing page or search." />
     <QueryError errors={[error]} what="the bills" />
     <Suspense fallback={null}><FilterBar keys={["q"]}><SearchFilter label="Find bill number" placeholder="Find bill number" /></FilterBar></Suspense>
-    {bills.length ? <CollectionForm bills={bills} /> : error ? null : <div className="card"><EmptyState title="No outstanding bills match." description="Clear the search to see every bill with a balance." className="py-2" /></div>}
+    {bills.length ? <CollectionForm bills={bills} /> : error ? null : <div className="card">{searchParams.q ? <EmptyState title="No bill matches that number" description="Only bills with a balance are listed here." action={<EmptyAction href="/collections">Clear search</EmptyAction>} className="py-2" /> : r.page > 1 ? <EmptyState title="Nothing on this page" description="The list is shorter than this page number." action={<EmptyAction href="/collections">Go to the first page</EmptyAction>} className="py-2" /> : <EmptyState title="Nothing to collect" description="No bill has a balance right now." action={<EmptyAction href="/bills?add=1">Add a bill</EmptyAction>} className="py-2" />}</div>}
     {!error && <Pager base="/collections" params={{ q: searchParams.q }} page={r.page} total={count ?? 0} size={r.size} />}</div>);
 }

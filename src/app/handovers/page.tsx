@@ -1,3 +1,4 @@
+import { EmptyState, EmptyAction } from "@/components/shared/EmptyState";
 import { supabaseServer } from "@/lib/supabase";
 import ActionForm from "@/components/ActionForm";
 import { requireOwner } from "@/lib/auth";
@@ -13,7 +14,6 @@ import { AlertTriangle } from "lucide-react";
 import { FilterBar, SelectFilter } from "@/components/FilterBar";
 import { PageHeader, SectionTitle } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { EmptyState } from "@/components/shared/EmptyState";
 import HandoverForm from "./HandoverForm";
 import { submitHandover, confirmHandover, resolveHandover, resolveReconciliation } from "./actions";
 export const dynamic = "force-dynamic";
@@ -49,7 +49,7 @@ export default async function Handovers(props: { searchParams: Promise<SP> }) {
   const lbl = "label-text";
   return (<div className="space-y-8"><PageHeader title="Handovers" description={<>You record what a salesperson hands over, then confirm what you actually received. Cash and digital are kept separate. Pending (unverified) collections are included in <b className="text-foreground">expected</b> but shown separately from verified. Nothing here changes the payment ledger.</>} />
     <QueryError errors={[e1, e2, e3, e4, e5, (preview as { error?: { message: string } | null }).error]} what="the handovers" />
-    <section className="card space-y-4"><SectionTitle>1. Choose scope</SectionTitle>
+    <section id="scope" className="card scroll-mt-20 space-y-4"><SectionTitle>1. Choose scope</SectionTitle>
       <form className="flex flex-wrap items-end gap-3"><label className={lbl}>Type<select name="mode" defaultValue={mode} className="input mt-1.5"><option value="assignment">Assignment</option><option value="period">Period (by payment date)</option></select></label>
         {mode === "assignment" ? <label className={lbl}>Assignment<select name="assignment" defaultValue={searchParams.assignment ?? ""} className="input mt-1.5"><option value="">Choose…</option>{(asg ?? []).map(a => <option key={a.id} value={a.id}>{a.reference} · {name.get(a.salesperson_id)}</option>)}</select></label>
           : <><label className={lbl}>Salesperson<select name="salesperson" defaultValue={searchParams.salesperson ?? ""} className="input mt-1.5"><option value="">Choose…</option>{(people ?? []).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
@@ -83,10 +83,10 @@ export default async function Handovers(props: { searchParams: Promise<SP> }) {
         <ConfirmButton name="mode" value="actual" title="Confirm actual amounts" confirmLabel="Confirm receipt" message="Confirm receipt of these actual amounts?">Confirm actual amounts</ConfirmButton>
         <ConfirmButton name="mode" value="reported" className="btn-ghost" title="Confirm reported totals" confirmLabel="Confirm receipt" message="Confirm the reported totals as received?">Confirm reported totals</ConfirmButton></ActionForm>}
       {h.status === "disputed" && <ActionForm action={resolveHandover} className="flex flex-wrap gap-2 border-t border-border pt-3"><input type="hidden" name="id" value={h.id} /><input name="note" required minLength={3} placeholder="Resolution note" aria-label="Resolution note" className="input w-full sm:w-72" /><ConfirmButton title="Resolve discrepancy" confirmLabel="Resolve" message="Resolve this discrepancy? The original amounts stay on record.">Resolve discrepancy</ConfirmButton></ActionForm>}</div>))}
-      {(hs ?? []).length === 0 && !e1 && <div className="card"><EmptyState title="No handovers recorded." description="Choose a scope above to record the first one." className="py-2" /></div>}</div>
+      {(hs ?? []).length === 0 && !e1 && <div className="card">{searchParams.status ? <EmptyState title="No handovers with this status" description="Other statuses may still have records." action={<EmptyAction href="/handovers">Show all statuses</EmptyAction>} className="py-2" /> : <EmptyState title="No handovers recorded" description="A handover records the money a salesperson gives you." action={<EmptyAction href="#scope">Choose a scope</EmptyAction>} className="py-2" />}</div>}</div>
     <Pager base="/handovers" params={{ status: searchParams.status }} page={r.page} total={count ?? 0} size={r.size} /></section>
     <section className="space-y-3"><SectionTitle>Reconciliation items</SectionTitle><p className="help-text">Payments reversed after a completed handover.{(recCount ?? 0) > 50 && ` Showing 50 of ${recCount}, open items first.`}</p>
       {(rec ?? []).map(x => (<div key={x.id} className="card flex flex-wrap items-center gap-3 text-sm"><span>{name.get(x.salesperson_id) ?? "-"}</span><span className="num">{x.channel}: {n(x.amount)}</span><span className="num text-muted-foreground">{new Date(x.created_at).toLocaleDateString("en-IN")}</span>
         {x.status === "open" ? <ActionForm action={resolveReconciliation} className="flex flex-wrap gap-2"><input type="hidden" name="id" value={x.id} /><input name="note" required minLength={3} placeholder="How you reconciled it" aria-label="Reconciliation note" className="input w-full sm:w-64" /><button className="btn-ghost">Resolve</button></ActionForm> : <span className="flex items-center gap-2"><StatusBadge status="resolved" /><span className="text-muted-foreground">{x.resolution_note}</span></span>}</div>))}
-      {(rec ?? []).length === 0 && !e4 && <EmptyState title="None." description="The original handover is never edited; a reversal after confirmation appears here for you to decide." />}</section></div>);
+      {(rec ?? []).length === 0 && !e4 && <EmptyState title="Nothing to reconcile" description="A payment reversed after a confirmed handover appears here for you to decide." action={<EmptyAction href="/reports">View salesperson report</EmptyAction>} />}</section></div>);
 }

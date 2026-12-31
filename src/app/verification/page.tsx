@@ -1,3 +1,4 @@
+import { EmptyRow, EmptyState, EmptyAction } from "@/components/shared/EmptyState";
 import { supabaseServer } from "@/lib/supabase";
 import ActionForm from "@/components/ActionForm";
 import { requireOwner } from "@/lib/auth";
@@ -6,7 +7,6 @@ import { formatINR, fromDb } from "@/lib/money";
 import ConfirmButton from "@/components/ConfirmButton";
 import { PageHeader, SectionTitle } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { EmptyRow, EmptyState } from "@/components/shared/EmptyState";
 import { verifySubmission, rejectSubmission, decideCorrection, decideReturn } from "./actions";
 export const dynamic = "force-dynamic";
 const M: Record<string, string> = { cash: "Cash", upi: "UPI", bank_transfer: "Bank transfer", cheque: "Cheque", other: "Other" };
@@ -43,7 +43,7 @@ export default async function Verification() {
             <td className="td"><div className="flex min-w-[12rem] flex-col gap-2">
               <ActionForm action={verifySubmission}><input type="hidden" name="id" value={s.id} /><ConfirmButton title="Verify collection" confirmLabel="Verify" message={`Verify ${formatINR(fromDb(s.amount))} for ${b?.bill_number}? This adds it to the payment ledger.`}>Verify</ConfirmButton></ActionForm>
               <ActionForm action={rejectSubmission} className="flex flex-wrap gap-1.5"><input type="hidden" name="id" value={s.id} /><input name="reason" required minLength={3} placeholder="Rejection reason" aria-label="Rejection reason" className="input w-40" /><ConfirmButton className="btn-ghost" destructive title="Reject collection" confirmLabel="Reject" message="Reject this collection? Its reserved balance is released.">Reject</ConfirmButton></ActionForm></div></td></tr>); })}
-        {(subs ?? []).length === 0 && !e1 && <EmptyRow cols={8} title="Nothing waiting for verification." description="Collections your salespeople submit will appear here." />}</tbody></table></div></section>
+        {(subs ?? []).length === 0 && !e1 && <EmptyRow cols={8} title="Nothing waiting for verification" description="Collections your salespeople submit appear here for you to check." action={<EmptyAction href="/assignments">See who holds which bills</EmptyAction>} />}</tbody></table></div></section>
     <section className="space-y-3"><SectionTitle>Correction requests ({e2 ? "-" : corCount ?? 0})</SectionTitle>
       {(cors ?? []).map(c => { const s = subById.get(c.submission_id); return (<div key={c.id} className="card space-y-3 text-sm">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1"><b>{bill.get(s?.bill_id)?.bill_number}</b><span>{who.get(c.salesperson_id)}</span><span className="text-muted-foreground">Reason: {c.reason}</span></div>
@@ -53,13 +53,13 @@ export default async function Verification() {
           <ConfirmButton name="decision" value="approve" title="Approve correction" confirmLabel="Approve" message="Apply this correction? The collection stays pending until you verify it.">Approve correction</ConfirmButton>
           <ConfirmButton name="decision" value="reject" className="btn-ghost" destructive title="Reject correction" confirmLabel="Reject" message="Reject this correction?">Reject</ConfirmButton></ActionForm>
         <p className="help-text">Approving never verifies the payment. The original values stay on this request and in the audit trail.</p></div>); })}
-      {(cors ?? []).length === 0 && !e2 && <EmptyState title="No pending corrections." />}</section>
+      {(cors ?? []).length === 0 && !e2 && <EmptyState title="No pending corrections" description="A salesperson can ask to fix a collection you have not verified yet." action={<EmptyAction href="#recent">See recent decisions</EmptyAction>} />}</section>
     <section className="space-y-3"><SectionTitle>Return requests ({e3 ? "-" : retCount ?? 0})</SectionTitle>
       {(rets ?? []).map(r => (<div key={r.id} className="card space-y-3 text-sm"><div className="flex flex-wrap items-center gap-x-4 gap-y-1"><b>{bill.get(r.bill_id)?.bill_number}</b><span>{who.get(r.salesperson_id)}</span><span className="num text-muted-foreground">{new Date(r.requested_at).toLocaleString("en-IN")}</span><span>Reason: {r.reason}</span></div>
         <p className="help-text">Collection on this bill is paused until you decide. Rejecting resumes collection; approving releases the bill to the unassigned pool.</p>
         <ActionForm action={decideReturn} className="flex flex-wrap gap-2"><input type="hidden" name="id" value={r.id} /><input name="note" placeholder="Note (required to reject)" aria-label="Decision note" className="input w-full sm:w-64" />
           <ConfirmButton name="decision" value="approve" title="Approve return" confirmLabel="Approve return" message="Approve the return and release this bill?">Approve return</ConfirmButton><ConfirmButton name="decision" value="reject" className="btn-ghost" destructive title="Reject return" confirmLabel="Reject" message="Reject the return? Collection resumes.">Reject</ConfirmButton></ActionForm></div>))}
-      {(rets ?? []).length === 0 && !e3 && <EmptyState title="No pending return requests." />}</section>
-    <section className="space-y-3"><SectionTitle>Recently decided</SectionTitle><ul className="card divide-y divide-border text-sm">{(recent ?? []).map(r => <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 first:pt-0 last:pb-0"><b className="num">{bill.get(r.bill_id)?.bill_number}</b><span>{who.get(r.salesperson_id)}</span><span className="num">{formatINR(fromDb(r.amount))}</span><span className="text-muted-foreground">{M[r.method]}</span><StatusBadge status={r.status} />{r.rejection_reason && <span className="text-muted-foreground">({r.rejection_reason})</span>}</li>)}
-      {(recent ?? []).length === 0 && !e6 && <li className="py-0.5 text-muted-foreground">Nothing yet.</li>}</ul></section></div>);
+      {(rets ?? []).length === 0 && !e3 && <EmptyState title="No pending return requests" description="Requests to hand a bill back appear here." action={<EmptyAction href="#recent">See recent decisions</EmptyAction>} />}</section>
+    <section id="recent" className="scroll-mt-20 space-y-3"><SectionTitle>Recently decided</SectionTitle><ul className="card divide-y divide-border text-sm">{(recent ?? []).map(r => <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 first:pt-0 last:pb-0"><b className="num">{bill.get(r.bill_id)?.bill_number}</b><span>{who.get(r.salesperson_id)}</span><span className="num">{formatINR(fromDb(r.amount))}</span><span className="text-muted-foreground">{M[r.method]}</span><StatusBadge status={r.status} />{r.rejection_reason && <span className="text-muted-foreground">({r.rejection_reason})</span>}</li>)}
+      {(recent ?? []).length === 0 && !e6 && <li><EmptyState title="No decisions yet" description="Verified and rejected collections are listed here." action={<EmptyAction href="/assignments">View assignments</EmptyAction>} className="py-0" /></li>}</ul></section></div>);
 }

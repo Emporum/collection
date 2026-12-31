@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
+import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { todayIST } from "@/lib/dates";
 import { addBill } from "./actions";
@@ -29,6 +30,7 @@ export default function AddBillForm({ bare = false, routes }: { bare?: boolean; 
     });
   }
   return (<form onSubmit={e => { e.preventDefault(); if (!pending) submit(new FormData(e.currentTarget)); }} className={bare ? "grid gap-4 sm:grid-cols-2" : "card grid gap-4 sm:grid-cols-2"} aria-busy={pending}>
+    {!routes.some(r => r.is_active) && <p role="status" className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm sm:col-span-2">A bill needs a route. <Link className="link" href="/routes">Create a route first</Link></p>}
     <label className="label-text flex items-center gap-2 sm:col-span-2"><input type="checkbox" checked={seq} onChange={e => setSeq(e.target.checked)} /> Sequential entry (suggest the next number after each save)</label>
     <label className="label-text">Bill number<input ref={numRef} value={num} onChange={e => setNum(e.target.value)} required className="input num mt-1.5" placeholder="INV 2002" />
       {seq && <span className="help-text mt-1 block font-normal">You can edit this. The next suggestion follows the number you save.</span>}</label>
