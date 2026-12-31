@@ -17,4 +17,4 @@ export async function middleware(req: NextRequest) {
   return res;
 }
 // Static files never need an auth round trip. Pages and route handlers (none of which end in these extensions) are all still covered.
-export const config = { matcher: ["/((?!_next|favicon.ico|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|txt|xml|woff2?|ttf|otf)$).*)"] };
+export const config = { matcher: ["/((?!_next|favicon.ico|manifest\\.webmanifest$|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|txt|xml|woff2?|ttf|otf)$).*)"] };

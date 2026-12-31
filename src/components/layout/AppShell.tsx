@@ -38,7 +38,7 @@ export function AppShell({ role, name, items, children }: { role: Role; name: st
     <div className="flex min-h-screen min-h-dvh">   {/* dvh follows the phone's collapsing address bar; min-h-screen is the fallback where dvh is unsupported */}
       <a href="#content" className="sr-only z-[60] rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
 
-      <aside className="sticky top-0 hidden h-screen print:hidden w-60 shrink-0 flex-col border-r border-border bg-card/60 md:flex">
+      <aside className="sticky top-0 hidden h-screen pt-[env(safe-area-inset-top)] print:hidden w-60 shrink-0 flex-col border-r border-border bg-card/60 md:flex">
         <div className="flex h-16 items-center border-b border-border px-5 text-sm"><Wordmark /></div>
         <NavList items={items} pathname={pathname} cta={cta} />
         <div className="border-t border-border p-3">
@@ -51,7 +51,7 @@ export function AppShell({ role, name, items, children }: { role: Role; name: st
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 print:hidden items-center justify-between gap-3 border-b border-border bg-background/95 px-4 md:bg-background/80 md:px-6 md:backdrop-blur-md">
+        <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] print:hidden items-center justify-between gap-3 border-b border-border bg-background/95 px-4 md:bg-background/80 md:px-6 md:backdrop-blur-md">
           <div className="flex items-center gap-2 text-sm">
             {!isSales && items.length > 0 && (
               <Sheet open={open} onOpenChange={setOpen}>

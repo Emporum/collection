@@ -143,6 +143,21 @@
     background-image: radial-gradient(900px circle at 50% -8%, hsl(var(--accent) / var(--wash)), transparent 70%);
     background-repeat: no-repeat;
   }
+  /* Installed app on a notched phone. Both insets are 0 in an ordinary desktop or portrait browser tab. */
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  /* iOS "black-translucent" draws white status-bar text over the page, so keep a dark strip behind it in both themes. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: env(safe-area-inset-top);
+    background: #10100f;
+    pointer-events: none;
+    z-index: 60;
+  }
   /* Emporum sets headings tight (-0.03em to -0.055em). Applied once here instead of per component. */
   .font-display {
     letter-spacing: -0.025em;
