@@ -9,12 +9,12 @@ import SubmitButton from "@/components/SubmitButton";
 async function login(fd: FormData) {
   "use server";
   const email = String(fd.get("email") ?? "").trim().toLowerCase(), password = String(fd.get("password") ?? "");
-  if (!isEmail(email) || !password || password.length > 200) redirect("/login?error=1");
+  if (!isEmail(email) || !password || password.length > 200) { console.error("login_invalid_input"); redirect("/login?error=1"); }
   const ip = await clientIp(), who = `${email}|${ip}`;
   // Per account+address (so a stranger cannot lock the owner out from elsewhere) and a looser per-address ceiling.
   if (!(await allow("login", who, 10, 900)) || !(await allow("login-ip", ip, 100, 900))) redirect("/login?error=limit");
   const { error } = await supabaseServer().auth.signInWithPassword({ email, password });
-  if (error) { if ((error.status ?? 500) >= 500) console.error("login_error", error.status ?? "UNKNOWN"); redirect("/login?error=1"); }
+  if (error) { console.error("login_error", error.status, error.message, process.env.NEXT_PUBLIC_SUPABASE_URL); redirect("/login?error=1"); }
   await forget("login", who);
   redirect(await homeFor());
 }

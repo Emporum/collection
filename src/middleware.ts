@@ -7,7 +7,7 @@ export async function middleware(req: NextRequest) {
     cookieOptions,
     cookies: {
       getAll: () => req.cookies.getAll(),
-      setAll: (list: { name: string; value: string; options?: any }[]) => { res = NextResponse.next({ request: req }); list.forEach((c: { name: string; value: string; options?: any }) => res.cookies.set(c.name, c.value, c.options)); },
+      setAll: (list: { name: string; value: string; options?: any }[]) => { list.forEach((c: { name: string; value: string }) => req.cookies.set(c.name, c.value)); res = NextResponse.next({ request: req }); list.forEach((c: { name: string; value: string; options?: any }) => res.cookies.set(c.name, c.value, c.options)); },
     },
   });
   const { data: { user } } = await sb.auth.getUser();
