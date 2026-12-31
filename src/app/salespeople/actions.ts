@@ -47,6 +47,8 @@ export async function invite(_prev: ActionState, fd: FormData): Promise<ActionSt
     const { data: sp } = await sb.from("salespersons").select("name").eq("id", spId).maybeSingle();
     const { data: biz } = await sb.from("business_profiles").select("name").eq("id", ctx.businessId).maybeSingle();
     const appUrl = process.env.APP_URL;
+    const missing = ["APP_URL", "RESEND_API_KEY", "EMAIL_FROM"].filter(n => !process.env[n]);
+    if (missing.length) console.error("email_missing_config", missing.join(","));
     const res = appUrl ? await sendInvitationEmail(email, inviteLink(appUrl, token), sp?.name ?? "there", biz?.name ?? "Your business") : { sent: false as const, reason: "NOT_CONFIGURED" as const };
     refresh("/salespeople");
     if (!res.sent) return fail("The invitation was saved but the email could not be sent (email provider not configured or failed). Fix the configuration, then press Resend.");
