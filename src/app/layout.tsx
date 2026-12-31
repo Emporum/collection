@@ -8,6 +8,7 @@ import { InstallPromptCapture } from "@/components/pwa/InstallBanner";
 // Self-hosted variable font (one file per script subset covers weights 200-800): the build never depends on reaching Google Fonts,
 // and the browser downloads only the subsets a page uses instead of five separate weight files.
 import "@fontsource-variable/manrope";
+import "@fontsource-variable/bricolage-grotesque";
 import "./globals.css";
 export const metadata = { title: "Collection", description: "Bill collection tracker", robots: { index: false, follow: false },
   appleWebApp: { capable: true, statusBarStyle: "black-translucent" as const, title: "Collection" },
@@ -22,6 +23,6 @@ export default async function Root({ children }: { children: React.ReactNode }) 
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       {ctx ? <AppShell role={ctx.role} name={ctx.name} items={items}>{children}</AppShell> : children}
       <InstallPromptCapture />
-      <Toaster position="top-right" mobileOffset={{ top: "calc(env(safe-area-inset-top) + 16px)" }} richColors closeButton toastOptions={{ classNames: { toast: "!bg-card !text-card-foreground !border-border !shadow-soft-lg !rounded-xl" } }} />
+      <Toaster position="top-right" mobileOffset={{ top: "calc(env(safe-area-inset-top) + 16px)" }} richColors closeButton toastOptions={{ classNames: { toast: "!bg-card !text-card-foreground !border-border !rounded-xl" } }} />
     </ThemeProvider></body></html>);
 }

@@ -1,3 +1,4 @@
+import { EmptyRow, EmptyAction, LoadFailed } from "@/components/shared/EmptyState";
 import { supabaseServer } from "@/lib/supabase";
 import { requireOwner } from "@/lib/auth";
 import { dateOrUndef, uuidOrUndef } from "@/lib/validate";
@@ -5,7 +6,6 @@ import { formatINR, fromDb } from "@/lib/money";
 import { Suspense } from "react";
 import { FilterBar, SelectFilter, DateFilter } from "@/components/FilterBar";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { EmptyRow } from "@/components/shared/EmptyState";
 import QueryError from "@/components/QueryError";
 export const dynamic = "force-dynamic";
 type SP = { from?: string; to?: string; sp?: string };
@@ -29,5 +29,5 @@ export default async function Reports(props: { searchParams: Promise<SP> }) {
     <QueryError errors={[error, ep]} what="the report" />
     <div className="card overflow-x-auto p-0"><table className="w-full text-sm"><thead><tr className="border-b border-border"><th className="th sticky left-0 z-10 bg-secondary">Salesperson</th>{cols.map(([h]) => <th key={h} className="th text-right">{h}</th>)}</tr></thead><tbody className="divide-y divide-border">
       {(rows ?? []).map((r: any) => <tr key={r.salesperson_id}><td className="td sticky left-0 z-10 whitespace-nowrap bg-card font-semibold">{r.name}{r.active ? "" : " (inactive)"}</td>{cols.map(([h, f]) => <td key={h} className="td whitespace-nowrap text-right">{f(r)}</td>)}</tr>)}
-      {(rows ?? []).length === 0 && <EmptyRow cols={cols.length + 1} title={error ? "-" : "No salespeople."} description={error ? "The report could not be loaded." : "Add or invite a salesperson to see their figures here."} />}</tbody></table></div></div>);
+      {(rows ?? []).length === 0 && (error ? <tr><td colSpan={cols.length + 1} className="td"><LoadFailed what="the report" className="py-4" /></td></tr> : <EmptyRow cols={cols.length + 1} title="No figures to show" description="The report has one row for each salesperson." action={<EmptyAction href="/salespeople">Add a salesperson</EmptyAction>} />)}</tbody></table></div></div>);
 }

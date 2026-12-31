@@ -5,17 +5,21 @@ type Tone = "default" | "warning" | "destructive" | "success";
 const TONE: Record<Tone, string> = { default: "text-foreground", warning: "text-warning", destructive: "text-destructive", success: "text-success" };
 
 /** A key number. With `href` the whole card is a link and EduTrack's gold rule draws in along the top edge on hover/focus. */
-export function KpiCard({ label, value, href, tone = "default", hint }: { label: string; value: string; href?: string; tone?: Tone; hint?: string }) {
+// Only a figure that needs action is tinted; a zero count steps back so the eye skips it.
+const SURFACE: Partial<Record<Tone, string>> = { warning: "border-warning/40 bg-warning/10", destructive: "border-destructive/40 bg-destructive/10" };
+
+export function KpiCard({ label, value, href, tone = "default", hint, lead = false, className }: { label: string; value: string; href?: string; tone?: Tone; hint?: string; lead?: boolean; className?: string }) {
+  const quiet = value === "0";
   const body = (
     <>
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className={cn("mt-1.5 font-display text-2xl font-semibold tabular-nums tracking-tight", TONE[tone])}>{value}</p>
+      <p className={cn("mt-2 font-display font-semibold tabular-nums", lead ? "text-3xl sm:text-4xl" : "text-2xl", quiet ? "text-muted-foreground" : TONE[tone])}>{value}</p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </>
   );
-  const base = "card group relative block overflow-hidden rule-hover";
+  const base = cn("card group relative block overflow-hidden rule-hover", SURFACE[tone], quiet && "bg-transparent", className);
   return href
-    ? <Link href={href} className={cn(base, "transition-colors hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}>{body}</Link>
+    ? <Link href={href} className={cn(base, "hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}>{body}</Link>
     : <div className={base}>{body}</div>;
 }
 

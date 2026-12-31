@@ -1,3 +1,4 @@
+import { EmptyState, EmptyAction, LoadFailed } from "@/components/shared/EmptyState";
 import { supabaseServer } from "@/lib/supabase";
 import ActionForm from "@/components/ActionForm";
 import { requireOwner } from "@/lib/auth";
@@ -5,7 +6,6 @@ import QueryError, { anyError } from "@/components/QueryError";
 import ConfirmButton from "@/components/ConfirmButton";
 import { PageHeader, SectionTitle } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { EmptyState } from "@/components/shared/EmptyState";
 import { addSalesperson, renameSalesperson, invite, resend, revokeInvitation, deactivate, reactivate } from "./actions";
 export const dynamic = "force-dynamic";
 type Inv = { id: string; salesperson_id: string; email: string; status: string; expires_at: string; created_at: string };
@@ -26,7 +26,7 @@ export default async function Salespeople() {
       <ActionForm action={invite} resetOnSuccess className="flex flex-wrap gap-2">
         <select name="salesperson" aria-label="Existing salesperson" className="input w-full sm:w-56"><option value="">New salesperson…</option>{(people ?? []).filter(p => p.active && !hasAccount.has(p.id)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         <input name="name" placeholder="Name (for a new salesperson)" aria-label="New salesperson name" className="input w-full sm:w-64" />
-        <input name="email" type="email" required placeholder="Email" aria-label="Email" className="input w-full sm:w-64" /><button className="btn">Send invitation</button></ActionForm></section>
+        <input id="invite-email" name="email" type="email" required placeholder="Email" aria-label="Email" className="input w-full sm:w-64" /><button className="btn">Send invitation</button></ActionForm></section>
     <ActionForm action={addSalesperson} resetOnSuccess className="flex flex-wrap gap-2"><input name="name" required placeholder="Add a record without inviting" aria-label="New salesperson name" className="input w-full sm:w-72" /><button className="btn-ghost">Add record</button></ActionForm>
     <div className="card divide-y divide-border p-0">{(people ?? []).map(s => { const list = invBy.get(s.id) ?? []; const pending = list.find(i => state(i) === "pending"); const last = list[0];
       return (<div key={s.id} className="space-y-3 p-4 text-sm">
@@ -40,5 +40,5 @@ export default async function Salespeople() {
           {s.active ? <ActionForm action={deactivate} className="flex gap-2"><input type="hidden" name="id" value={s.id} /><input name="reason" placeholder="Reason" aria-label="Deactivation reason" className="input w-40" /><ConfirmButton className="btn-ghost border-destructive/50 text-destructive hover:border-destructive" destructive title={`Deactivate ${s.name}?`} confirmLabel="Deactivate" message="They lose access immediately and their outstanding bills return to the unassigned pool. History is kept and you can reactivate them later.">Deactivate</ConfirmButton></ActionForm>
             : <ActionForm action={reactivate}><input type="hidden" name="id" value={s.id} /><button className="btn-ghost">Reactivate</button></ActionForm>}</div>
         {s.active && <p className="help-text">Deactivating releases their outstanding bills to the unassigned pool. Pending collections stay for your review.</p>}</div>); })}
-      {(people ?? []).length === 0 && !e1 && <EmptyState title="No salespeople yet." description="Invite one above to give them access." className="px-4 py-4" />}</div></div>);
+      {(people ?? []).length === 0 && (e1 ? <LoadFailed what="salespeople" className="px-4 py-4" /> : <EmptyState title="No salespeople yet" description="An invitation gives someone their own login to collect payments." action={<EmptyAction href="#invite-email">Invite a salesperson</EmptyAction>} className="px-4 py-4" />)}</div></div>);
 }

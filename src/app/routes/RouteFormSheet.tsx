@@ -4,9 +4,9 @@ import ActionForm from "@/components/ActionForm";
 import { WEEKDAYS } from "@/lib/routes";
 import { createRoute, updateRoute } from "./actions";
 type Route = { id: string; name: string; visit_weekday: number; is_active: boolean };
-export default function RouteFormSheet({ mode, route }: { mode: "create" | "edit"; route?: Route }) {
+export default function RouteFormSheet({ mode, route, label }: { mode: "create" | "edit"; route?: Route; label?: string }) {
   const edit = mode === "edit";
-  return <Sheet><SheetTrigger asChild><button type="button" className={edit ? "btn-ghost" : "btn"}>{edit ? "Edit" : "Create route"}</button></SheetTrigger>
+  return <Sheet><SheetTrigger asChild><button type="button" className={edit ? "btn-ghost" : "btn"}>{label ?? (edit ? "Edit" : "Create route")}</button></SheetTrigger>
     <SheetContent side="right"><SheetHeader className="pr-8"><SheetTitle>{edit ? `Edit ${route?.name ?? "route"}` : "Create route"}</SheetTitle><SheetDescription>Set the route name and its weekly visit day. Existing bills stay on this route if it is deactivated.</SheetDescription></SheetHeader>
       <ActionForm action={edit ? updateRoute : createRoute} resetOnSuccess className="mt-5 space-y-4">
         {edit && <input type="hidden" name="id" value={route?.id ?? ""} />}

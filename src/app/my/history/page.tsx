@@ -1,3 +1,4 @@
+import { EmptyState, EmptyAction } from "@/components/shared/EmptyState";
 import { supabaseServer } from "@/lib/supabase";
 import Link from "next/link";
 import { pageRange } from "@/lib/paging";
@@ -8,7 +9,6 @@ import { formatINR, fromDb } from "@/lib/money";
 import { requestCorrection } from "../actions";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { EmptyState } from "@/components/shared/EmptyState";
 export const dynamic = "force-dynamic";
 export default async function History(props: { searchParams: Promise<{ page?: string }> }) {
   const r = pageRange(await props.searchParams, 50);
@@ -25,6 +25,6 @@ export default async function History(props: { searchParams: Promise<{ page?: st
           <select name="method" aria-label="New method" className="input"><option value="">Same method</option><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank_transfer">Bank transfer</option><option value="cheque">Cheque</option><option value="other">Other</option></select>
           <input name="date" type="date" aria-label="New date" className="input" /><input name="ref" placeholder="New reference" aria-label="New reference" className="input" /><input name="notes" placeholder="New notes" aria-label="New notes" className="input" />
           <input name="reason" required minLength={3} placeholder="Why? (required)" aria-label="Correction reason" className="input" /><div className="sm:col-span-3"><button className="btn-ghost min-h-11 w-full sm:w-auto">Send to owner</button></div></ActionForm></details>}</li>))}</ul>
-      {(data ?? []).length === 0 && !error && <div className="card"><EmptyState title={r.page > 1 ? "No older collections." : "No collections yet."} description="Payments you record on assigned bills show up here." className="py-2" /></div>}
+      {(data ?? []).length === 0 && !error && <div className="card">{r.page > 1 ? <EmptyState title="No older collections" description="You have reached the end of your history." action={<EmptyAction href="/my/history">Back to newest</EmptyAction>} className="py-2" /> : <EmptyState title="No collections yet" description="Payments you record on assigned bills show up here." action={<EmptyAction href="/my">Go to my bills</EmptyAction>} className="py-2" />}</div>}
       <nav aria-label="Pagination" className="flex gap-2 text-sm">{r.page > 1 && <Link className="btn-ghost" href={`/my/history?page=${r.page - 1}`}>Newer</Link>}{(data ?? []).length === r.size && <Link className="btn-ghost" href={`/my/history?page=${r.page + 1}`}>Older</Link>}</nav></div>);
 }

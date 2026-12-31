@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { usePathname } from "next/navigation";
+import { PageSkeleton, shapeFor } from "@/components/shared/Skeleton";
 import { LogOut, Menu } from "lucide-react";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { NavList } from "@/components/layout/NavList";
@@ -32,6 +33,11 @@ export function AppShell({ role, name, items, children }: { role: Role; name: st
   // Not redundant with the links' onNavigate: it also closes the drawer when the path changes without a click (browser Back/Forward, swipe-back).
   React.useEffect(() => { setOpen(false); }, [pathname]);
   const isSales = role === "salesperson";
+  // Skeleton while a menu navigation is in flight. Plain state on purpose: route-level loading.tsx is banned (tests/release.test.ts).
+  const [going, setGoing] = React.useState<string | null>(null);
+  React.useEffect(() => { setGoing(null); }, [pathname]);
+  React.useEffect(() => { if (!going) return; const t = setTimeout(() => setGoing(null), 10000); return () => clearTimeout(t); }, [going]);
+  const go = (href: string) => { if (href !== pathname) setGoing(href); };
   const cta = undefined;   // the primary action lives in each page header (Add bill on Dashboard and Bills)
 
   return (
@@ -40,7 +46,7 @@ export function AppShell({ role, name, items, children }: { role: Role; name: st
 
       <aside className="sticky top-0 hidden h-screen pt-[env(safe-area-inset-top)] print:hidden w-60 shrink-0 flex-col border-r border-border bg-card/60 md:flex">
         <div className="flex h-16 items-center border-b border-border px-5 text-sm"><Wordmark /></div>
-        <NavList items={items} pathname={pathname} cta={cta} />
+        <NavList items={items} pathname={pathname} onGo={go} cta={cta} />
         <div className="border-t border-border p-3">
           <div className="mb-2 flex items-center gap-2.5 px-1">
             <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">{initials(name)}</span>
@@ -51,7 +57,7 @@ export function AppShell({ role, name, items, children }: { role: Role; name: st
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] print:hidden items-center justify-between gap-3 border-b border-border bg-background/95 px-4 md:bg-background/80 md:px-6 md:backdrop-blur-md">
+        <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] print:hidden items-center justify-between gap-3 border-b border-border bg-background/95 px-4 md:px-6">
           <div className="flex items-center gap-2 text-sm">
             {!isSales && items.length > 0 && (
               <Sheet open={open} onOpenChange={setOpen}>
@@ -60,7 +66,7 @@ export function AppShell({ role, name, items, children }: { role: Role; name: st
                   <SheetTitle className="sr-only">Navigation</SheetTitle>
                   <SheetDescription className="sr-only">Browse Collection sections</SheetDescription>
                   <div className="flex h-16 items-center border-b border-border px-5 text-sm"><Wordmark /></div>
-                  <NavList items={items} pathname={pathname} onNavigate={() => setOpen(false)} touch cta={cta} />
+                  <NavList items={items} pathname={pathname} onNavigate={() => setOpen(false)} onGo={go} touch cta={cta} />
                   <div className="border-t border-border p-3"><LogoutForm><button className="btn-ghost min-h-11 w-full"><LogOut className="h-4 w-4" aria-hidden="true" />Log out</button></LogoutForm></div>
                 </SheetContent>
               </Sheet>
@@ -74,15 +80,15 @@ export function AppShell({ role, name, items, children }: { role: Role; name: st
           </div>
         </header>
 
-        <main id="content" tabIndex={-1} className={`flex-1 print:p-0 p-4 outline-none md:p-6 ${isSales ? "pb-28 md:pb-6" : ""}`}><div className="mx-auto w-full max-w-6xl">{children}</div></main>
+        <main id="content" tabIndex={-1} className={`flex-1 print:p-0 p-4 outline-none md:p-6 ${isSales ? "pb-28 md:pb-6" : ""}`}><div className="mx-auto w-full max-w-6xl">{going && <PageSkeleton shape={shapeFor(going)} />}<div className={going ? "hidden" : undefined}>{children}</div></div></main>
 
         <footer className={`px-4 pb-4 print:hidden text-xs text-muted-foreground md:px-6 ${isSales ? "hidden md:block" : "pb-6 md:pb-4"}`}>
           <div className="mx-auto w-full max-w-6xl">{PRODUCT_NAME} <span aria-hidden="true">·</span> Built by{" "}
-            <a href={getEmporumUrl()} target="_blank" rel="noopener noreferrer" aria-label={`${CREATOR_NAME} (opens in a new tab)`} className="rounded-sm font-semibold text-foreground underline decoration-muted-foreground/60 underline-offset-4 transition-colors hover:text-primary hover:decoration-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{CREATOR_NAME}</a></div>
+            <a href={getEmporumUrl()} target="_blank" rel="noopener noreferrer" aria-label={`${CREATOR_NAME} (opens in a new tab)`} className="rounded-sm font-semibold text-foreground underline decoration-muted-foreground/60 underline-offset-4 hover:text-primary hover:decoration-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{CREATOR_NAME}</a></div>
         </footer>
       </div>
 
-      {isSales && <MobileTabBar items={items} pathname={pathname} />}
+      {isSales && <MobileTabBar items={items} pathname={pathname} onGo={go} />}
     </div>
   );
 }
